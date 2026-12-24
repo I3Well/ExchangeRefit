@@ -1,0 +1,5 @@
+modID,fieldID,fieldName,fieldType,tooltip,defaultValue,secondaryValue,minValue,maxValue,tab
+exchangerefit,exchange_refit_hotkey,Terminal Hotkey (K),Keycode,Key used to open the ExchangeRefit Terminal on the campaign map (Default: 37 = K).,37,,,,General
+exchangerefit,exchange_refit_language,French Language / Langue Francaise,Boolean,Enable French interface translation (Unchecked = English default / Coche = Francais).,false,,,,General
+exchangerefit,exchange_refit_refund_sp,Refund Story Points on S-Mod Strip,Boolean,Refunds 100% of Story Points when stripping S-Mods from a ship.,true,,,,Mechanics
+exchangerefit,exchange_refit_crossmod_fallback,Cross-Mod Metadata Fallback,Boolean,Reads embedded ship metadata when viewing blueprints from uninstalled mods.,true,,,,Mechanics

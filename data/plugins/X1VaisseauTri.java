@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 public class X1VaisseauTri implements Comparator {
-    
+
     private final String typeTri;
 
     public X1VaisseauTri(String typeTri) {
@@ -17,14 +17,13 @@ public class X1VaisseauTri implements Comparator {
         if (!(o1 instanceof FleetMemberAPI) || !(m2Obj instanceof FleetMemberAPI)) {
             return 0;
         }
-        
+
         FleetMemberAPI m1 = (FleetMemberAPI) o1;
         FleetMemberAPI m2 = (FleetMemberAPI) m2Obj;
-        
-        // Tri d'origine Vanilla stable : Comparaison par la valeur des points de déploiement ou taille
+
         float val1 = m1.getUnmodifiedDeploymentPointsCost();
         float val2 = m2.getUnmodifiedDeploymentPointsCost();
-        
+
         if ("DESCENDING".equals(typeTri)) {
             return Float.compare(val2, val1);
         }

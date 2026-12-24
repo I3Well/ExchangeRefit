@@ -1,3 +1,6 @@
 {
-  "french_translation": false
+    "french_translation": true,
+    "terminal_hotkey": 37,
+    "refund_story_points_on_strip": true,
+    "crossmod_metadata_fallback": true
 }
