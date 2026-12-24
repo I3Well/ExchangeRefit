@@ -17,6 +17,7 @@ import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import java.awt.Color;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import org.lwjgl.opengl.GL11;
 
@@ -260,29 +261,29 @@ return sp.getDescription().replace("\r", " ").replace("\n", " ").trim() + scope;
 } catch (Throwable t) {}
 return X1Localisation.tr("Active mod effect (", "Effet modde actif (") + sId + ")";
 }
-    public static String extraireStatsHullmod(HullModSpecAPI hm, HullSize hSize, FleetMemberAPI member) {
-        if (hm == null) return "";
-        try {
-            String raw = hm.getDescription(hSize);
-            if (raw == null || raw.trim().isEmpty()) return "";
-            HullModEffect eff = hm.getEffect();
-            String resolved = raw;
-            if (eff != null && resolved.contains("%s")) {
-                for (int idx = 0; idx < 10 && resolved.contains("%s"); idx++) {
-                    String param = eff.getDescriptionParam(idx, hSize);
-                    if (param == null) param = "?";
-                    int pos = resolved.indexOf("%s");
-                    resolved = resolved.substring(0, pos) + param + resolved.substring(pos + 2);
-                }
-            }
-            resolved = resolved.replace("%%", "%").replace("\r", " ").replace("\n", " ").trim();
-            while (resolved.contains("  ")) {
-                resolved = resolved.replace("  ", " ");
-            }
-            return resolved;
-        } catch (Throwable ignored) {
-            return "";
-        }
+public static String extraireStatsHullmod(HullModSpecAPI hm, HullSize hSize, FleetMemberAPI member) {
+if (hm == null) return "";
+try {
+String raw = hm.getDescription(hSize);
+HullModEffect eff = hm.getEffect();
+if (raw != null && !raw.trim().isEmpty() && !raw.toLowerCase().contains("tooltip created in script")) {
+String resolved = raw;
+if (eff != null && resolved.contains("%s")) {
+for (int idx = 0; idx < 10 && resolved.contains("%s"); idx++) {
+String param = eff.getDescriptionParam(idx, hSize);
+if (param == null) param = "?";
+int pos = resolved.indexOf("%s");
+resolved = resolved.substring(0, pos) + param + resolved.substring(pos + 2);
+}
+}
+resolved = resolved.replace("%%", "%").replace("\r", " ").replace("\n", " ").trim();
+while (resolved.contains("  ")) {
+resolved = resolved.replace("  ", " ");
+}
+return resolved;
+}
+        } catch (Throwable ignored) {}
+        return "";
     }
 public static void afficherCommandantActif(TooltipMakerAPI tp) {
 if (tp == null) return;
@@ -339,168 +340,173 @@ tp.addPara(X1Localisation.tr("   No active skill recorded.", "   Aucune competen
 tp.setParaFontDefault();
 }
 }
-public static void afficherOfficierVaisseau(TooltipMakerAPI tp, PersonAPI cap) {
-if (tp == null) return;
-X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, X1Localisation.tr("OFFICER  PROFILE  &  TECHNICAL  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  DE  L'OFFICIER"), Color.YELLOW, 8f);
-tp.addSpacer(14f);
-if (cap == null || cap.isDefault()) {
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-tp.addPara(X1Localisation.tr("   No officer or AI core assigned to this ship.", "   Aucun officier ou noyau IA assigne a ce vaisseau."), Color.GRAY, 6f);
-tp.setParaFontDefault();
-return;
-}
-if (cap.isPlayer()) {
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-tp.addPara(X1Localisation.tr(
-"   Piloted directly by the Commander (" + cap.getNameString() + "). See Commander section below.",
-"   Pilote directement par le Commandant (" + cap.getNameString() + "). Voir la section Commandant ci-dessous."
-), Color.CYAN, 6f);
-tp.setParaFontDefault();
-return;
-}
-afficherDetailPersonnage(tp, cap, false);
-}
-private static void afficherDetailPersonnage(TooltipMakerAPI tp, PersonAPI cap, boolean includeCommanderSkills) {
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-String pers = cap.getPersonalityAPI() != null ? cap.getPersonalityAPI().getDisplayName() : "Standard";
-int lvl = cap.getStats() != null ? cap.getStats().getLevel() : 1;
-String protTag = estOfficierUniqueOuProtege(cap) ? X1Localisation.tr("  |  [PROTECTED / UNIQUE]", "  |  [PROTEGE / UNIQUE]") : "";
-tp.addPara(X1Localisation.tr("   Identity: ", "   Identite : ") + cap.getNameString()
-+ X1Localisation.tr("  |  Level: ", "  |  Niveau : ") + lvl
-+ X1Localisation.tr("  |  Personality: ", "  |  Personnalite : ") + pers + protTag, cap.isAICore() ? Color.ORANGE : Color.CYAN, 6f);
-tp.setParaFontDefault();
-if (cap.getStats() == null) return;
-java.util.List skills = cap.getStats().getSkillsCopy();
-java.util.Set seen = new java.util.HashSet();
-int count = 0;
-for (int i = 0; i != skills.size(); i++) {
-SkillLevelAPI sl = (SkillLevelAPI) skills.get(i);
-if (sl.getLevel() == 0f || sl.getSkill() == null) continue;
-SkillSpecAPI spec = sl.getSkill();
-if (spec.isAptitudeEffect()) continue;
-if (estSkillImplantOuAugment(spec.getId())) continue;
-if (!includeCommanderSkills && !spec.isCombatOfficerSkill()) continue;
-if (seen.contains(spec.getId())) continue;
-seen.add(spec.getId());
-count++;
-afficherLigneSkillTechnique(tp, spec.getId(), spec.getName(), spec.getSpriteName(), Math.round(sl.getLevel()) == 2, false);
-}
-if (count == 0) {
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-tp.addPara(X1Localisation.tr("   No active combat skill.", "   Aucune competence de combat active."), Color.GRAY, 6f);
-tp.setParaFontDefault();
-}
-}
-public static void afficherOfficierArchive(TooltipMakerAPI tp, X1StructureArchive arc) {
-if (tp == null || arc == null) return;
-X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, X1Localisation.tr("ARCHIVED  OFFICER  PROFILE  &  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  ARCHIVEES"), Color.YELLOW, 8f);
-tp.addSpacer(14f);
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-if (arc.officier == null || arc.officier.isEmpty() || "Aucun".equals(arc.officier) || "No Officer Assigned".equals(arc.officier)) {
-tp.addPara(X1Localisation.tr("   No officer recorded in this archive.", "   Aucun officier enregistre dans cette archive."), Color.GRAY, 6f);
-tp.setParaFontDefault();
-return;
-}
-tp.addPara(X1Localisation.tr("   Identity: ", "   Identite : ") + arc.officier + arc.niveau + X1Localisation.tr("  |  Personality: ", "  |  Personnalite : ") + arc.personality, arc.isAI ? Color.ORANGE : Color.CYAN, 6f);
-tp.setParaFontDefault();
-java.util.Set seen = new java.util.HashSet();
-int count = 0;
-if (arc.skillsMeta != null && !arc.skillsMeta.isEmpty()) {
-for (int i = 0; i != arc.skillsMeta.size(); i++) {
-X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.skillsMeta.get(i);
-if (sm == null || sm.skillId == null || seen.contains(sm.skillId)) continue;
-seen.add(sm.skillId);
-count++;
-SkillSpecAPI spec = null;
-try { spec = Global.getSettings().getSkillSpec(sm.skillId); } catch (Throwable t) {}
-boolean isAug = estSkillImplantOuAugment(sm.skillId);
-afficherLigneSkillTechnique(tp, sm.skillId, (spec != null) ? spec.getName() : sm.displayName, (spec != null) ? spec.getSpriteName() : "", sm.level == 2, isAug);
-}
-} else if (arc.competences != null) {
-for (int i = 0; i != arc.competences.size(); i++) {
-String raw = (String) arc.competences.get(i);
-String sId = raw;
-float lvl = 1f;
-int sep = raw.lastIndexOf("-") != -1 ? raw.lastIndexOf("-") : raw.lastIndexOf(":");
-if (sep != -1) { sId = raw.substring(0, sep).trim(); lvl = parseFloatSafe(raw.substring(sep + 1)); }
-if (seen.contains(sId)) continue;
-seen.add(sId);
-count++;
-SkillSpecAPI spec = null;
-try { spec = Global.getSettings().getSkillSpec(sId); } catch (Throwable t) {}
-afficherLigneSkillTechnique(tp, sId, (spec != null) ? spec.getName() : sId, (spec != null) ? spec.getSpriteName() : "", Math.round(lvl) == 2, false);
-}
-}
-if (count == 0) {
-tp.setParaFont(Fonts.DEFAULT_SMALL);
-tp.addPara(X1Localisation.tr("   No detailed skill in archive.", "   Aucune competence detaillee dans l'archive."), Color.GRAY, 6f);
-tp.setParaFontDefault();
-}
-}
-private static void afficherLigneSkillTechnique(TooltipMakerAPI tp, String sId, String sName, String spriteName, boolean isElite, boolean isAugment) {
-String icon = (spriteName != null && !spriteName.isEmpty()) ? spriteName : "graphics/icons/skills/helmsmanship.png";
-try { Global.getSettings().loadTexture(icon); } catch (Throwable t) {}
-String scopeInfo = "";
-try {
-SkillSpecAPI sp = Global.getSettings().getSkillSpec(sId);
-if (sp != null && sp.getScopeStr() != null && !sp.getScopeStr().trim().isEmpty()) scopeInfo = " (" + sp.getScopeStr().trim() + ")";
-} catch (Throwable t) {}
-String finalDesc = extraireDescriptionTechniqueSkill(sId, isElite);
-float cardW = 685f;
-float cardH = (isElite || finalDesc.length() != 0) ? 46f : 38f;
-CustomPanelAPI card = Global.getSettings().createCustom(cardW, cardH, null);
-CustomPanelAPI iconBox = card.createCustomPanel(34f, 34f, new SkillIconPlugin(icon, isElite));
-card.addComponent(iconBox).inTL(2f, 2f);
-TooltipMakerAPI txtTp = card.createUIElement(cardW - 46f, cardH, false);
-txtTp.setParaFont(Fonts.DEFAULT_SMALL);
-String modName = X1ModChecker.getNomModOrigineParType(sId, X1ModChecker.TYPE_SKILL);
-String originTag = (isAugment || !"Vanilla".equals(modName)) ? (" [" + modName + "]") : "";
-if (isElite) {
-LabelAPI lbl = txtTp.addPara(sName + originTag + scopeInfo + "  [ELITE]", new Color(255, 215, 0), 1f);
-lbl.setHighlight("[ELITE]");
-lbl.setHighlightColors(new Color(95, 245, 145));
-} else {
-txtTp.addPara(sName + originTag + scopeInfo + (isAugment ? "  [IMPLANT / AUGMENT]" : "  [STANDARD]"), isAugment ? new Color(130, 245, 185) : Color.WHITE, 1f);
-}
-LabelAPI dLbl = txtTp.addPara(finalDesc, isAugment ? new Color(180, 235, 255) : new Color(150, 230, 185), 2f);
-if (isElite && finalDesc.contains("Elite:")) {
-dLbl.setHighlight("Elite:");
-dLbl.setHighlightColors(new Color(255, 215, 0));
-}
-txtTp.setParaFontDefault();
-card.addUIElement(txtTp).inTL(42f, 1f);
-tp.addCustom(card, 6f);
-}
-private static float parseFloatSafe(String s) {
-try { return Float.parseFloat(s.trim()); } catch (Throwable t) { return 1f; }
-}
-private static class SkillIconPlugin implements CustomUIPanelPlugin {
-private PositionAPI pos;
-private SpriteAPI sprite;
-private boolean isElite;
-public SkillIconPlugin(String iconPath, boolean isElite) {
-this.isElite = isElite;
-try { this.sprite = Global.getSettings().getSprite(iconPath); } catch (Throwable t) {}
-}
-public void positionChanged(PositionAPI p) { this.pos = p; }
-public void renderBelow(float alpha) {
-if (pos == null) return;
-float x = pos.getX(), y = pos.getY(), w = pos.getWidth(), h = pos.getHeight();
-if (sprite != null) {
-sprite.setSize(w - 4f, h - 4f);
-sprite.setAlphaMult(alpha);
-sprite.render(x + 2f, y + 2f);
-}
-if (isElite) {
-GL11.glDisable(GL11.GL_TEXTURE_2D);
-GL11.glEnable(GL11.GL_BLEND);
-GL11.glColor4f(85f / 255f, 245f / 255f, 140f / 255f, 0.95f * alpha);
-GL11.glLineWidth(2.0f);
-GL11.glBegin(GL11.GL_LINE_LOOP);
-GL11.glVertex2f(x, y); GL11.glVertex2f(x + w, y); GL11.glVertex2f(x + w, y + h); GL11.glVertex2f(x, y + h);
-GL11.glEnd();
-GL11.glColor4f(255f / 255f, 215f / 255f, 65f / 255f, 0.85f * alpha);
-GL11.glLineWidth(1.2f);
+    public static void afficherOfficierVaisseau(TooltipMakerAPI tp, PersonAPI cap) {
+        if (tp == null) return;
+        X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, X1Localisation.tr("OFFICER  PROFILE  &  TECHNICAL  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  DE  L'OFFICIER"), Color.YELLOW, 8f);
+        tp.addSpacer(14f);
+        if (cap == null || cap.isDefault()) {
+            tp.setParaFont(Fonts.DEFAULT_SMALL);
+            tp.addPara(X1Localisation.tr("   No officer or AI core assigned to this ship.", "   Aucun officier ou noyau IA assigne a ce vaisseau."), Color.GRAY, 6f);
+            tp.setParaFontDefault();
+            return;
+        }
+        if (cap.isPlayer()) {
+            tp.setParaFont(Fonts.DEFAULT_SMALL);
+            tp.addPara(X1Localisation.tr(
+                    "   Piloted directly by the Commander (" + cap.getNameString() + "). See Commander section below.",
+                    "   Pilote directement par le Commandant (" + cap.getNameString() + "). Voir la section Commandant ci-dessous."
+            ), Color.CYAN, 6f);
+            tp.setParaFontDefault();
+            return;
+        }
+        afficherDetailPersonnage(tp, cap, false);
+    }
+
+    private static void afficherDetailPersonnage(TooltipMakerAPI tp, PersonAPI cap, boolean includeCommanderSkills) {
+        tp.setParaFont(Fonts.DEFAULT_SMALL);
+        String pers = cap.getPersonalityAPI() != null ? cap.getPersonalityAPI().getDisplayName() : "Standard";
+        int lvl = cap.getStats() != null ? cap.getStats().getLevel() : 1;
+        String protTag = estOfficierUniqueOuProtege(cap) ? X1Localisation.tr("  |  [PROTECTED / UNIQUE]", "  |  [PROTEGE / UNIQUE]") : "";
+        tp.addPara(X1Localisation.tr("   Identity: ", "   Identite : ") + cap.getNameString()
+                + X1Localisation.tr("  |  Level: ", "  |  Niveau : ") + lvl
+                + X1Localisation.tr("  |  Personality: ", "  |  Personnalite : ") + pers + protTag, cap.isAICore() ? Color.ORANGE : Color.CYAN, 6f);
+        tp.setParaFontDefault();
+        if (cap.getStats() == null) return;
+        java.util.List skills = cap.getStats().getSkillsCopy();
+        java.util.Set seen = new java.util.HashSet();
+        int count = 0;
+        for (int i = 0; i != skills.size(); i++) {
+            SkillLevelAPI sl = (SkillLevelAPI) skills.get(i);
+            if (sl.getLevel() == 0f || sl.getSkill() == null) continue;
+            SkillSpecAPI spec = sl.getSkill();
+            if (spec.isAptitudeEffect()) continue;
+            if (estSkillImplantOuAugment(spec.getId())) continue;
+            if (!includeCommanderSkills && !spec.isCombatOfficerSkill()) continue;
+            if (seen.contains(spec.getId())) continue;
+            seen.add(spec.getId());
+            count++;
+            afficherLigneSkillTechnique(tp, spec.getId(), spec.getName(), spec.getSpriteName(), Math.round(sl.getLevel()) == 2, false);
+        }
+        if (count == 0) {
+            tp.setParaFont(Fonts.DEFAULT_SMALL);
+            tp.addPara(X1Localisation.tr("   No active combat skill.", "   Aucune competence de combat active."), Color.GRAY, 6f);
+            tp.setParaFontDefault();
+        }
+    }
+
+    public static void afficherOfficierArchive(TooltipMakerAPI tp, X1StructureArchive arc) {
+        if (tp == null || arc == null) return;
+        X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, X1Localisation.tr("ARCHIVED  OFFICER  PROFILE  &  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  ARCHIVEES"), Color.YELLOW, 8f);
+        tp.addSpacer(14f);
+        tp.setParaFont(Fonts.DEFAULT_SMALL);
+        if (arc.officier == null || arc.officier.isEmpty() || "Aucun".equals(arc.officier) || "No Officer Assigned".equals(arc.officier)) {
+            tp.addPara(X1Localisation.tr("   No officer recorded in this archive.", "   Aucun officier enregistre dans cette archive."), Color.GRAY, 6f);
+            tp.setParaFontDefault();
+            return;
+        }
+        tp.addPara(X1Localisation.tr("   Identity: ", "   Identite : ") + arc.officier + arc.niveau + X1Localisation.tr("  |  Personality: ", "  |  Personnalite : ") + arc.personality, arc.isAI ? Color.ORANGE : Color.CYAN, 6f);
+        tp.setParaFontDefault();
+        java.util.Set seen = new java.util.HashSet();
+        int count = 0;
+        if (arc.skillsMeta != null && !arc.skillsMeta.isEmpty()) {
+            for (int i = 0; i != arc.skillsMeta.size(); i++) {
+                X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.skillsMeta.get(i);
+                if (sm == null || sm.skillId == null || seen.contains(sm.skillId)) continue;
+                seen.add(sm.skillId);
+                count++;
+                SkillSpecAPI spec = null;
+                try { spec = Global.getSettings().getSkillSpec(sm.skillId); } catch (Throwable t) {}
+                boolean isAug = estSkillImplantOuAugment(sm.skillId);
+                afficherLigneSkillTechnique(tp, sm.skillId, (spec != null) ? spec.getName() : sm.displayName, (spec != null) ? spec.getSpriteName() : "", sm.level == 2, isAug);
+            }
+        } else if (arc.competences != null) {
+            for (int i = 0; i != arc.competences.size(); i++) {
+                String raw = (String) arc.competences.get(i);
+                String sId = raw;
+                float lvl = 1f;
+                int sep = raw.lastIndexOf("-") != -1 ? raw.lastIndexOf("-") : raw.lastIndexOf(":");
+                if (sep != -1) { sId = raw.substring(0, sep).trim(); lvl = parseFloatSafe(raw.substring(sep + 1)); }
+                if (seen.contains(sId)) continue;
+                seen.add(sId);
+                count++;
+                SkillSpecAPI spec = null;
+                try { spec = Global.getSettings().getSkillSpec(sId); } catch (Throwable t) {}
+                afficherLigneSkillTechnique(tp, sId, (spec != null) ? spec.getName() : sId, (spec != null) ? spec.getSpriteName() : "", Math.round(lvl) == 2, false);
+            }
+        }
+        if (count == 0) {
+            tp.setParaFont(Fonts.DEFAULT_SMALL);
+            tp.addPara(X1Localisation.tr("   No detailed skill in archive.", "   Aucune competence detaillee dans l'archive."), Color.GRAY, 6f);
+            tp.setParaFontDefault();
+        }
+    }
+
+    private static void afficherLigneSkillTechnique(TooltipMakerAPI tp, String sId, String sName, String spriteName, boolean isElite, boolean isAugment) {
+        String icon = (spriteName != null && !spriteName.isEmpty()) ? spriteName : "graphics/icons/skills/helmsmanship.png";
+        try { Global.getSettings().loadTexture(icon); } catch (Throwable t) {}
+        String scopeInfo = "";
+        try {
+            SkillSpecAPI sp = Global.getSettings().getSkillSpec(sId);
+            if (sp != null && sp.getScopeStr() != null && !sp.getScopeStr().trim().isEmpty()) scopeInfo = " (" + sp.getScopeStr().trim() + ")";
+        } catch (Throwable t) {}
+        String finalDesc = extraireDescriptionTechniqueSkill(sId, isElite);
+        float cardW = 685f;
+        float cardH = (isElite || finalDesc.length() != 0) ? 46f : 38f;
+        CustomPanelAPI card = Global.getSettings().createCustom(cardW, cardH, null);
+        CustomPanelAPI iconBox = card.createCustomPanel(34f, 34f, new SkillIconPlugin(icon, isElite));
+        card.addComponent(iconBox).inTL(2f, 2f);
+        TooltipMakerAPI txtTp = card.createUIElement(cardW - 46f, cardH, false);
+        txtTp.setParaFont(Fonts.DEFAULT_SMALL);
+        String modName = X1ModChecker.getNomModOrigineParType(sId, X1ModChecker.TYPE_SKILL);
+        String originTag = (isAugment || !"Vanilla".equals(modName)) ? (" [" + modName + "]") : "";
+        if (isElite) {
+            LabelAPI lbl = txtTp.addPara(sName + originTag + scopeInfo + "  [ELITE]", new Color(255, 215, 0), 1f);
+            lbl.setHighlight("[ELITE]");
+            lbl.setHighlightColors(new Color(95, 245, 145));
+        } else {
+            txtTp.addPara(sName + originTag + scopeInfo + (isAugment ? "  [IMPLANT / AUGMENT]" : "  [STANDARD]"), isAugment ? new Color(130, 245, 185) : Color.WHITE, 1f);
+        }
+        LabelAPI dLbl = txtTp.addPara(finalDesc, isAugment ? new Color(180, 235, 255) : new Color(150, 230, 185), 2f);
+        if (isElite && finalDesc.contains("Elite:")) {
+            dLbl.setHighlight("Elite:");
+            dLbl.setHighlightColors(new Color(255, 215, 0));
+        }
+        txtTp.setParaFontDefault();
+        card.addUIElement(txtTp).inTL(42f, 1f);
+        tp.addCustom(card, 6f);
+    }
+
+    private static float parseFloatSafe(String s) {
+        try { return Float.parseFloat(s.trim()); } catch (Throwable t) { return 1f; }
+    }
+
+    private static class SkillIconPlugin implements CustomUIPanelPlugin {
+        private PositionAPI pos;
+        private SpriteAPI sprite;
+        private boolean isElite;
+        public SkillIconPlugin(String iconPath, boolean isElite) {
+            this.isElite = isElite;
+            try { this.sprite = Global.getSettings().getSprite(iconPath); } catch (Throwable t) {}
+        }
+        public void positionChanged(PositionAPI p) { this.pos = p; }
+        public void renderBelow(float alpha) {
+            if (pos == null) return;
+            float x = pos.getX(), y = pos.getY(), w = pos.getWidth(), h = pos.getHeight();
+            if (sprite != null) {
+                sprite.setSize(w - 4f, h - 4f);
+                sprite.setAlphaMult(alpha);
+                sprite.render(x + 2f, y + 2f);
+            }
+            if (isElite) {
+                GL11.glDisable(GL11.GL_TEXTURE_2D);
+                GL11.glEnable(GL11.GL_BLEND);
+                GL11.glColor4f(85f / 255f, 245f / 255f, 140f / 255f, 0.95f * alpha);
+                GL11.glLineWidth(2.0f);
+                GL11.glBegin(GL11.GL_LINE_LOOP);
+                GL11.glVertex2f(x, y); GL11.glVertex2f(x + w, y); GL11.glVertex2f(x + w, y + h); GL11.glVertex2f(x, y + h);
+                GL11.glEnd();
+                GL11.glColor4f(255f / 255f, 215f / 255f, 65f / 255f, 0.85f * alpha);
+                GL11.glLineWidth(1.2f);
 GL11.glBegin(GL11.GL_LINE_LOOP);
 GL11.glVertex2f(x + 2f, y + 2f); GL11.glVertex2f(x + w - 2f, y + 2f); GL11.glVertex2f(x + w - 2f, y + h - 2f); GL11.glVertex2f(x + 2f, y + h - 2f);
 GL11.glEnd();

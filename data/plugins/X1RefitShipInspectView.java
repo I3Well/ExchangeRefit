@@ -6,6 +6,7 @@ import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.Fonts;
@@ -175,7 +176,7 @@ public class X1RefitShipInspectView {
         boolean showFleetStrip = "FLEET".equals(state.workshopEntityMode)
                 && Global.getSector() != null
                 && Global.getSector().getPlayerFleet() != null;
-        float stripH = showFleetStrip ? 124f : 0f;
+        float stripH = showFleetStrip ? 148f : 0f;
         float canvasH = showFleetStrip ? (h - stripH - 6f) : h;
 
         String hullId = (member != null) ? member.getHullSpec().getHullId() : (arc != null ? arc.hullId : "");
@@ -187,7 +188,7 @@ public class X1RefitShipInspectView {
                 ? (member.getShipName() + " (" + member.getHullSpec().getHullName() + ")")
                 : (arc != null && !arc.hullName.isEmpty() ? arc.hullName : hullId);
         String title = showFleetStrip
-                ? (X1Localisation.tr("FLEET  TARGET  :  ", "CIBLE  FLOTTE  :  ") + baseTitle)
+? (X1Localisation.tr("FLEET  TARGET  :  ", "CIBLE  FLOTTE  :  ") + baseTitle)
 : X1RefitWorkshopBuilder.espacerMotsTitre(baseTitle);
 X1RefitWorkshopBuilder.ajouterSousTitreTransparent(titleTp, title, Color.CYAN, 0f);
 titleTp.addSpacer(14f);
@@ -214,24 +215,25 @@ includedCount++;
 TooltipMakerAPI headerTp = mainPanel.createUIElement(w, 20f, false);
 headerTp.setParaFont(Fonts.DEFAULT_SMALL);
 headerTp.addPara(X1Localisation.trf(
-"ACTIVE FLEET ROSTER (%d INCLUDED) - Click a ship to target:",
-"EFFECTIF DE FLOTTE (%d INCLUS) - Cliquez sur un vaisseau pour le cibler :",
-Integer.valueOf(includedCount)
+"ACTIVE FLEET ROSTER (%d/%d INCLUDED) - Scroll & click a ship to target:",
+"EFFECTIF DE FLOTTE (%d/%d INCLUS) - Defilez et cliquez sur un vaisseau :",
+Integer.valueOf(includedCount), Integer.valueOf(members.size())
 ), Color.CYAN, 0f).setAlignment(Alignment.MID);
 headerTp.setParaFontDefault();
 mainPanel.addUIElement(headerTp).inTL(x, y);
-int cols = 5;
+float scrollH = Math.max(60f, h - 22f);
+TooltipMakerAPI gridTp = mainPanel.createUIElement(w, scrollH, true);
+int cols = 4;
 float gap = 5f;
-float cardW = (w - (gap * (cols - 1))) / cols;
-float cardH = 46f;
-int maxCards = Math.min(members.size(), 10);
-for (int i = 0; i < maxCards; i++) {
+float usableW = w - 18f;
+float cardW = (usableW - (gap * (cols - 1))) / cols;
+float cardH = 38f;
+ButtonAPI rowFirstBtn = null;
+ButtonAPI prevBtn = null;
+for (int i = 0; i < members.size(); i++) {
 FleetMemberAPI fm = (FleetMemberAPI) members.get(i);
 if (fm == null) continue;
-int row = i / cols;
 int col = i % cols;
-float cx = x + col * (cardW + gap);
-float cy = y + 22f + row * (cardH + 4f);
 boolean isSelected = (activeMember != null && activeMember.getId().equals(fm.getId()));
 X1RefitState.ShipDoctrineConfig cfg = state.getDoctrinePourVaisseau(fm.getId());
 boolean isLocked = X1RefitState.SHIP_POLICY_LOCKED.equals(cfg.policy);
@@ -240,19 +242,23 @@ Color borderCol = isSelected ? new Color(110, 235, 255)
 : (isLocked ? new Color(180, 65, 65) : (isDonor ? new Color(220, 195, 75) : new Color(65, 195, 125)));
 Color bgCol = isSelected ? new Color(24, 82, 118)
 : (isLocked ? new Color(36, 18, 22) : new Color(16, 30, 42));
-TooltipMakerAPI cardTp = mainPanel.createUIElement(cardW, cardH, false);
 String shortName = fm.getHullSpec().getHullName();
-if (shortName.length() > 10) shortName = shortName.substring(0, 10);
+if (shortName.length() > 11) shortName = shortName.substring(0, 11);
 String tag = isSelected ? ("[" + shortName + "]") : shortName;
-cardTp.addButton(tag, "FLEET_SELECT_SHIP_" + i, isSelected ? Color.WHITE : borderCol, bgCol, Alignment.MID, CutStyle.C2_MENU, cardW, cardH - 2f, 0f);
-mainPanel.addUIElement(cardTp).inTL(cx, cy);
+ButtonAPI btn = gridTp.addButton(tag, "FLEET_SELECT_SHIP_" + i, isSelected ? Color.WHITE : borderCol, bgCol, Alignment.MID, CutStyle.C2_MENU, cardW, cardH - 2f, col == 0 ? (i == 0 ? 2f : 4f) : 0f);
+if (col == 0) {
+rowFirstBtn = btn;
+} else if (prevBtn != null) {
+btn.getPosition().rightOfMid(prevBtn, gap);
+}
+prevBtn = btn;
 ShipHullSpecAPI spec = fm.getHullSpec();
 if (spec != null && spec.getSpriteName() != null && !spec.getSpriteName().isEmpty()) {
-TooltipMakerAPI icoTp = mainPanel.createUIElement(24f, 24f, false);
-icoTp.addImage(spec.getSpriteName(), 22f, 22f, 0f);
-mainPanel.addUIElement(icoTp).inTL(cx + 3f, cy + 2f);
+gridTp.addImage(spec.getSpriteName(), 20f, 20f, 0f);
+gridTp.getPrev().getPosition().inTL(btn.getPosition().getX() + 3f, btn.getPosition().getY() + 8f);
 }
 }
+mainPanel.addUIElement(gridTp).inTL(x, y + 22f);
 }
 private static void construirePanneauOngletsStats(CustomPanelAPI mainPanel, X1RefitState state, FleetMemberAPI member, X1StructureArchive arc, float x, float y, float w, float h) {
 String activeTab = (state.inspectTab != null && !state.inspectTab.isEmpty()) ? state.inspectTab : "FULL";

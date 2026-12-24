@@ -217,7 +217,7 @@ public class X1RefitInspectTabsHelper {
         if (ws == null) return "";
         if (ws.getType() == WeaponType.MISSILE) return "(MISSILE)";
         DamageType dt = ws.getDamageType();
-        if (dt == DamageType.KINETIC) return "(KIN)";
+if (dt == DamageType.KINETIC) return "(KIN)";
 if (dt == DamageType.HIGH_EXPLOSIVE) return "(HE)";
 if (dt == DamageType.ENERGY) return "(ENE)";
 if (dt == DamageType.FRAGMENTATION) return "(FRAG)";
@@ -252,411 +252,435 @@ tp.addPara("   " + ligne2.trim(), Color.LIGHT_GRAY, 2f);
 tp.setParaFontDefault();
 }
 }
+public static void ajouterFicheHullmod(TooltipMakerAPI tp, HullModSpecAPI hm, HullSize hSize, String ligne1, String ligne2, Color cTitre) {
+if (tp == null) return;
+Color ct = (cTitre != null) ? cTitre : Color.WHITE;
+String sprite = (hm != null) ? hm.getSpriteName() : null;
+boolean hasScriptDesc = (ligne2 == null || ligne2.trim().isEmpty()) && hm != null && hm.getEffect() != null;
+if (X1RefitDetailHelper.prechargerTexture(sprite)) {
+try {
+float imgH = (!hasScriptDesc && (ligne2 == null || ligne2.trim().isEmpty())) ? 26f : 34f;
+TooltipMakerAPI row = tp.beginImageWithText(sprite, imgH);
+row.addPara(ligne1, ct, 0f);
+if (ligne2 != null && !ligne2.trim().isEmpty()) {
+row.setParaFont(Fonts.DEFAULT_SMALL);
+row.addPara(ligne2.trim(), Color.LIGHT_GRAY, 2f);
+row.setParaFontDefault();
+} else if (hasScriptDesc) {
+row.setParaFont(Fonts.DEFAULT_SMALL);
+try { hm.getEffect().addPostDescriptionSection(row, hSize, null, 580f, true); } catch (Throwable ignored) {}
+row.setParaFontDefault();
+}
+tp.addImageWithText(5f);
+return;
+} catch (Throwable ignored) {}
+}
+tp.addPara("• " + ligne1, ct, 3f);
+if (ligne2 != null && !ligne2.trim().isEmpty()) {
+tp.setParaFont(Fonts.DEFAULT_SMALL);
+tp.addPara("   " + ligne2.trim(), Color.LIGHT_GRAY, 2f);
+tp.setParaFontDefault();
+} else if (hasScriptDesc) {
+tp.setParaFont(Fonts.DEFAULT_SMALL);
+try { hm.getEffect().addPostDescriptionSection(tp, hSize, null, 580f, true); } catch (Throwable ignored) {}
+tp.setParaFontDefault();
+}
+}
 public static void afficherLigneAvecIcone(TooltipMakerAPI tp, String sprite, String titre, String stats, Color cTitre, Color cStats, WeaponSpecAPI ws, FighterWingSpecAPI fs) {
 String token = (ws != null) ? getTokenParenDegats(ws) : "";
 ajouterFicheArmeDeuxLignes(tp, sprite, titre, stats, cTitre, cStats, token);
 }
-    private static boolean existeDansJeuQuelconque(String itemId) {
-        if (itemId == null || itemId.isEmpty()) return false;
-        return X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_HULL)
-                || X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_WEAPON)
-                || X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_FIGHTER)
-                || X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_HULLMOD)
-                || X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_SKILL);
-    }
-
-    public static String resoudreNomModItem(String savedOrigin, String itemId) {
-        if (savedOrigin != null && !savedOrigin.trim().isEmpty()
-                && !"Unknown".equalsIgnoreCase(savedOrigin.trim())
-                && !"Missing Mod".equalsIgnoreCase(savedOrigin.trim())) {
-            return savedOrigin.trim();
-        }
-        if (itemId != null && !itemId.isEmpty()) {
-            try {
-                String live = X1ModChecker.getNomModOrigine(itemId, false);
-                if (live != null && !live.isEmpty() && !"Vanilla".equalsIgnoreCase(live)) return live;
-            } catch (Throwable ignored) {}
-            String guessed = devinerModParPrefixeId(itemId);
-            if (!guessed.isEmpty()) return guessed;
-            if (!existeDansJeuQuelconque(itemId)) {
-                return X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
-            }
-        }
-        return "Vanilla";
-    }
-    private static String devinerModParPrefixeId(String id) {
-        if (id == null) return "";
-        String low = id.toLowerCase().trim();
-        if (low.startsWith("rat_")) return "Random Assortment of Things";
-        if (low.startsWith("exotica_") || low.startsWith("et_")) return "Exotica Technologies";
-        if (low.startsWith("yunru_")) return "Yunru's Mods";
-        if (low.startsWith("hmp_") || low.startsWith("hpmp")) return "HMP / Modded Hullmods";
-        if (low.startsWith("vice_") || low.startsWith("cyber_")) return "VICE / Cybernetics";
-        if (low.startsWith("mhmods_")) return "More HullMods";
-        if (low.startsWith("sun_sl_")) return "Starship Legends";
-        if (low.startsWith("nskr_")) return "Tahlan Shipworks";
-        if (low.startsWith("swp_")) return "Ship/Weapon Pack";
-        if (low.startsWith("lta_")) return "Low Tech Armada";
-        if (low.startsWith("acs_")) return "Arsenal Expansion (ACS)";
-        if (low.startsWith("mod_pulsar") || low.startsWith("pulsar_")) return "Pulsar";
-        if (low.startsWith("indevo_")) return "Industrial Evolution";
-        if (low.startsWith("sotf_")) return "Secrets of the Frontier";
-        if (low.startsWith("shu_")) return "Special Hullmod Upgrades";
-        if (low.startsWith("aitweaks_") || low.startsWith("ai_tweaks_")) return "AI Tweaks";
-        if (low.startsWith("progsmod_")) return "Progressive S-Mods";
-        if (low.startsWith("diableavionics_")) return "Diable Avionics";
-        if (low.startsWith("bultach_")) return "Bultach Coalition";
-        if (low.startsWith("uaf_")) return "United Aurora Federation";
-        if (low.startsWith("scalartech_")) return "ScalarTech Solutions";
-        if (low.startsWith("mayasura_")) return "Mayasuran Navy";
-        if (low.startsWith("roider_")) return "Roider Union";
-        if (low.startsWith("istl_") || low.startsWith("blade_")) return "Interstellar Imperium";
-        if (low.startsWith("vic_")) return "Volkov Industrial Conglomerate";
-        if (low.startsWith("prv_")) return "prv Starworks";
-        if (low.startsWith("apex_")) return "Apex Design Collective";
-        if (low.startsWith("ora_")) return "Outer Rim Alliance";
-        if (low.startsWith("ms_")) return "Shadowyards Reconstruction Authority";
-        return "";
-    }
-
-    private static String nettoyerIdLisible(String id) {
-        if (id == null) return "";
-        String clean = id.trim();
-        String[] prefixes = new String[]{
-                "sun_sl_", "mhmods_", "vice_", "rat_", "exotica_", "et_", "shu_", "indevo_", "sotf_", "hmp_", "hpmp_", "nskr_", "swp_", "uaf_"
-        };
-        for (int i = 0; i < prefixes.length; i++) {
-            if (clean.toLowerCase().startsWith(prefixes[i])) {
-                clean = clean.substring(prefixes[i].length());
-                break;
-            }
-        }
-        clean = clean.replace("_", " ").trim();
-        if (clean.isEmpty()) return id;
-        return Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
-    }
-
-    private static X1HullmodArchiveMeta trouverHullmodMeta(List hullmodsMetaList, String hmId) {
-        if (hullmodsMetaList == null || hmId == null) return null;
-        for (int i = 0; i < hullmodsMetaList.size(); i++) {
-            Object obj = hullmodsMetaList.get(i);
-            if (obj instanceof X1HullmodArchiveMeta) {
-                X1HullmodArchiveMeta m = (X1HullmodArchiveMeta) obj;
-                if (hmId.equals(m.modId)) return m;
-            }
-        }
-        return null;
-    }
-
-    public static String resoudreLibelleHullmodArchive(String hmId, List hullmodsMetaList) {
-        HullModSpecAPI hm = null;
-        try {
-            if (X1ModChecker.existeDansJeu(hmId, X1ModChecker.TYPE_HULLMOD)) {
-                hm = Global.getSettings().getHullModSpec(hmId);
-            }
-        } catch (Throwable ignored) {}
-        if (hm != null && hm.getDisplayName() != null && !hm.getDisplayName().isEmpty()) {
-            String mod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
-            return hm.getDisplayName() + " [" + mod + "]";
-        }
-        X1HullmodArchiveMeta m = trouverHullmodMeta(hullmodsMetaList, hmId);
-        if (m != null && m.displayName != null && !m.displayName.isEmpty()) {
-            return m.displayName + " [" + resoudreNomModItem(m.modOrigin, hmId) + "]";
-        }
-        String guessedMod = devinerModParPrefixeId(hmId);
-        if (!guessedMod.isEmpty()) {
-            return nettoyerIdLisible(hmId) + " [" + guessedMod + "]";
-        }
-        return nettoyerIdLisible(hmId);
-    }
-
-    public static void remplirContenuOngletArmesWingsModsArchive(TooltipMakerAPI tp, X1StructureArchive arc) {
-        if (tp == null || arc == null) return;
-        afficherSousOngletArmes(tp, null, arc, null, "GROUPS");
-        afficherSousOngletWings(tp, arc, null);
-        afficherSousOngletHullmods(tp, arc, null, 460f);
-    }
-
-    public static void remplirContenuOnglet(TooltipMakerAPI tp, X1RefitState state, FleetMemberAPI member, X1StructureArchive arc, float width) {
-        if (tp == null || state == null) return;
-        String tab = (state.inspectTab != null && !state.inspectTab.isEmpty()) ? state.inspectTab : "FULL";
-        String sortMode = (state.weaponSortMode != null && !state.weaponSortMode.isEmpty()) ? state.weaponSortMode : "GROUPS";
-        if ("FULL".equals(tab)) {
-            if (member != null) {
-                X1RefitDetailHelper.afficherDetailsVaisseauFlotte(tp, member, width);
-                X1WeaponAgcAdvisor.ajouterBoutonBasculeAGC(tp, state, 230f, 8f);
-                X1WeaponAgcAdvisor.afficherSyntheseAGC(tp, state, member, null);
-            } else if (arc != null) {
-                afficherDetailsArchiveComplet(tp, state, arc, width, sortMode);
-            }
-            return;
-        }
-        if ("WEAPONS".equals(tab)) {
-            afficherSousOngletArmes(tp, state, arc, member, sortMode);
-            return;
-        }
-        if ("WINGS".equals(tab)) {
-            afficherSousOngletWings(tp, arc, member);
-            return;
-        }
-        if ("MODS".equals(tab)) {
-            afficherSousOngletHullmods(tp, arc, member, width);
-            return;
-        }
-        if ("ALTS_IMPLANTS".equals(tab)) {
-            afficherSousOngletAlterationsEtImplants(tp, arc, member, width);
-            return;
-        }
-        if ("OFFICER".equals(tab)) {
-            afficherSousOngletOfficier(tp, arc, member, width);
-            return;
-        }
-        if ("COMMANDER".equals(tab)) {
-            afficherProfilCommandant(tp, arc, width);
-            return;
-        }
-        if ("ANALYSIS".equals(tab)) {
-            afficherSousOngletAnalyseComplete(tp, state, arc, member, width);
-            return;
-        }
-        if ("MODLIST".equals(tab)) {
-            afficherModlist(tp, arc, member);
-            return;
-        }
-        if ("ADVISOR".equals(tab)) {
-            X1RefitAdvisorView.afficherOngletConseiller(tp, state, member, arc, width);
-            return;
-        }
-        if (member != null) {
-            X1RefitDetailHelper.afficherDetailsVaisseauFlotte(tp, member, width);
-        } else if (arc != null) {
-            afficherDetailsArchiveComplet(tp, state, arc, width, sortMode);
-        }
-    }
-
-    public static void afficherDetailsArchiveComplet(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, float width, String sortMode) {
-        if (tp == null || arc == null) return;
-        tp.setParaFont(Fonts.ORBITRON_16);
-        String hullModOrigin = resoudreNomModItem(arc.hullModOrigin, arc.hullId);
-        String titreBase = (!arc.hullName.isEmpty() ? arc.hullName : arc.hullId) + " [" + hullModOrigin + "]";
-        LabelAPI titleLbl = tp.addPara(X1RefitWorkshopBuilder.espacerMotsTitre(titreBase), Color.CYAN, 4f);
-        titleLbl.setAlignment(Alignment.MID);
-        tp.setParaFontDefault();
-        tp.addSpacer(14f);
-
-        String baseSummary = X1Localisation.trf(
-                "Vents: %d  |  Caps: %d",
-                "Vents : %d  |  Caps : %d",
-                Integer.valueOf(arc.fluxVents), Integer.valueOf(arc.fluxCapacitors)
-        );
-        if (arc.hullOpMax > 0) {
-            baseSummary = "OP: " + arc.hullOpMax + "  |  " + baseSummary;
-        }
-        tp.addPara(baseSummary, Color.WHITE, 4f);
-
-        if (arc.hullArmor > 0 || arc.hullCapacity > 0 || arc.hullDissipation > 0) {
-            tp.addPara(X1Localisation.trf(
-                    "Armor: %d  |  Flux: %d/s (Cap %d)",
-                    "Blindage : %d  |  Flux : %d/s (Cap %d)",
-                    Integer.valueOf(arc.hullArmor), Integer.valueOf(arc.hullDissipation), Integer.valueOf(arc.hullCapacity)
-            ), Color.LIGHT_GRAY, 2f);
-        }
-
-        if (arc.armes == null || arc.armes.isEmpty()) {
-            ajouterTitreSectionAere(tp, X1Localisation.tr("EQUIPPED  WEAPONS", "ARMES  INSTALLEES"), Color.CYAN, 14f);
-            tp.addPara(X1Localisation.tr("   No weapon fitted.", "   Aucune arme equipee."), Color.GRAY, 2f);
-        } else {
-            afficherSousOngletArmes(tp, state, arc, null, sortMode);
-        }
-
-        X1WeaponAgcAdvisor.ajouterBoutonBasculeAGC(tp, state, 230f, 8f);
-        X1WeaponAgcAdvisor.afficherSyntheseAGC(tp, state, null, arc);
-
-        if (arc.wings == null || arc.wings.isEmpty()) {
-            ajouterTitreSectionAere(tp, X1Localisation.tr("FIGHTER  WINGS", "ESCADRILLES  (WINGS)"), Color.ORANGE, 14f);
-            tp.addPara(X1Localisation.tr("   No fighter wing fitted.", "   Aucune escadrille equipee."), Color.GRAY, 2f);
-        } else {
-            afficherSousOngletWings(tp, arc, null);
-        }
-
-        afficherSousOngletHullmods(tp, arc, null, width);
-        afficherSousOngletAlterationsEtImplants(tp, arc, null, width);
-        afficherSousOngletOfficier(tp, arc, null, width);
-        afficherProfilCommandant(tp, arc, width);
-        afficherModlist(tp, arc, null);
-    }
-public static void afficherSousOngletArmes(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, FleetMemberAPI member, String sortMode) {
-if (tp == null) return;
-String mode = (sortMode != null && !sortMode.isEmpty()) ? sortMode : "GROUPS";
-String critereLbl = getLibelleBoutonTriActif(mode);
-Color critereCol = getCouleurCritereTri(mode);
-ajouterTitreSectionAere(tp, X1Localisation.tr("EQUIPPED  WEAPONS  (", "ARMES  INSTALLEES  (") + critereLbl + ")", Color.CYAN, 12f);
-ajouterLexiqueDegatsArmes(tp);
-List rows = new ArrayList();
-if (member != null && member.getVariant() != null) {
-ShipVariantAPI v = member.getVariant();
-ShipHullSpecAPI hs = v.getHullSpec();
-Map slotGroupMap = new HashMap();
-List groups = v.getWeaponGroups();
-if (groups != null) {
-for (int g = 0; g < groups.size(); g++) {
-WeaponGroupSpec wg = (WeaponGroupSpec) groups.get(g);
-if (wg != null && wg.getSlots() != null) {
-for (String sId : wg.getSlots()) slotGroupMap.put(sId, Integer.valueOf(g + 1));
+private static boolean existeDansJeuQuelconque(String itemId) {
+if (itemId == null || itemId.isEmpty()) return false;
+return X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_HULL)
+|| X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_WEAPON)
+|| X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_FIGHTER)
+|| X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_HULLMOD)
+|| X1ModChecker.existeDansJeu(itemId, X1ModChecker.TYPE_SKILL);
+}
+public static String resoudreNomModItem(String savedOrigin, String itemId) {
+if (savedOrigin != null && !savedOrigin.trim().isEmpty()
+&& !"Unknown".equalsIgnoreCase(savedOrigin.trim())
+&& !"Missing Mod".equalsIgnoreCase(savedOrigin.trim())) {
+return savedOrigin.trim();
+}
+if (itemId != null && !itemId.isEmpty()) {
+try {
+String live = X1ModChecker.getNomModOrigine(itemId, false);
+if (live != null && !live.isEmpty() && !"Vanilla".equalsIgnoreCase(live)) return live;
+} catch (Throwable ignored) {}
+String guessed = devinerModParPrefixeId(itemId);
+if (!guessed.isEmpty()) return guessed;
+if (!existeDansJeuQuelconque(itemId)) {
+return X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
 }
 }
+return "Vanilla";
 }
-for (String sId : v.getFittedWeaponSlots()) {
-String wId = v.getWeaponId(sId);
-if (wId == null || wId.isEmpty()) continue;
-WeaponDisplayRow r = new WeaponDisplayRow();
-r.slotId = sId;
-r.weaponId = wId;
-r.groupIndex = slotGroupMap.containsKey(sId) ? ((Integer) slotGroupMap.get(sId)).intValue() : 99;
-if (hs != null && hs.getWeaponSlot(sId) != null) {
-WeaponSlotAPI wsSlot = hs.getWeaponSlot(sId);
-r.sizeStr = wsSlot.getSlotSize() != null ? wsSlot.getSlotSize().name() : "";
-r.typeStr = wsSlot.getWeaponType() != null ? wsSlot.getWeaponType().name() : "";
-String mount = wsSlot.isHardpoint() ? X1Localisation.tr("HARDPOINT (Fixed)", "HARDPOINT (Fixe)") : X1Localisation.tr("TURRET", "TOURELLE");
-r.mountInfo = mount + " | Arc " + Math.round(wsSlot.getArc()) + " deg";
+private static String devinerModParPrefixeId(String id) {
+if (id == null) return "";
+String low = id.toLowerCase().trim();
+if (low.startsWith("rat_")) return "Random Assortment of Things";
+if (low.startsWith("exotica_") || low.startsWith("et_")) return "Exotica Technologies";
+if (low.startsWith("yunru_")) return "Yunru's Mods";
+if (low.startsWith("hmp_") || low.startsWith("hpmp")) return "HMP / Modded Hullmods";
+if (low.startsWith("vice_") || low.startsWith("cyber_")) return "VICE / Cybernetics";
+if (low.startsWith("mhmods_")) return "More HullMods";
+if (low.startsWith("sun_sl_")) return "Starship Legends";
+if (low.startsWith("nskr_")) return "Tahlan Shipworks";
+if (low.startsWith("swp_")) return "Ship/Weapon Pack";
+if (low.startsWith("lta_")) return "Low Tech Armada";
+if (low.startsWith("acs_")) return "Arsenal Expansion (ACS)";
+if (low.startsWith("mod_pulsar") || low.startsWith("pulsar_")) return "Pulsar";
+if (low.startsWith("indevo_")) return "Industrial Evolution";
+if (low.startsWith("sotf_")) return "Secrets of the Frontier";
+if (low.startsWith("shu_")) return "Special Hullmod Upgrades";
+if (low.startsWith("aitweaks_") || low.startsWith("ai_tweaks_")) return "AI Tweaks";
+if (low.startsWith("progsmod_")) return "Progressive S-Mods";
+if (low.startsWith("diableavionics_")) return "Diable Avionics";
+if (low.startsWith("bultach_")) return "Bultach Coalition";
+if (low.startsWith("uaf_")) return "United Aurora Federation";
+if (low.startsWith("scalartech_")) return "ScalarTech Solutions";
+if (low.startsWith("mayasura_")) return "Mayasuran Navy";
+if (low.startsWith("roider_")) return "Roider Union";
+if (low.startsWith("istl_") || low.startsWith("blade_")) return "Interstellar Imperium";
+if (low.startsWith("vic_")) return "Volkov Industrial Conglomerate";
+if (low.startsWith("prv_")) return "prv Starworks";
+if (low.startsWith("apex_")) return "Apex Design Collective";
+if (low.startsWith("ora_")) return "Outer Rim Alliance";
+if (low.startsWith("ms_")) return "Shadowyards Reconstruction Authority";
+return "";
 }
-if (X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON)) {
-WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
-r.spec = ws;
-r.displayName = ws.getWeaponName();
-r.modOrigin = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
-r.opCost = Math.round(ws.getOrdnancePointCost(null));
-r.range = Math.round(ws.getMaxRange());
-r.sprite = ws.getTurretSpriteName();
-if (ws.getDerivedStats() != null) {
-r.dps = ws.getDerivedStats().getDps();
-r.fluxPerSec = ws.getDerivedStats().getFluxPerSecond();
-}
-r.damageTypeStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
-} else {
-r.disponible = false;
-r.displayName = wId;
-r.modOrigin = resoudreNomModItem("", wId);
-}
-rows.add(r);
-}
-} else if (arc != null && arc.armes != null) {
-Map metaMap = new HashMap();
-if (arc.armesMeta != null) {
-for (int i = 0; i < arc.armesMeta.size(); i++) {
-X1ArmeArchiveMeta m = (X1ArmeArchiveMeta) arc.armesMeta.get(i);
-if (m != null && m.slotId != null) metaMap.put(m.slotId, m);
-}
-}
-for (Object key : arc.armes.keySet()) {
-String sId = String.valueOf(key);
-String wId = String.valueOf(arc.armes.get(key));
-WeaponDisplayRow r = new WeaponDisplayRow();
-r.slotId = sId;
-r.weaponId = wId;
-X1ArmeArchiveMeta m = (X1ArmeArchiveMeta) metaMap.get(sId);
-if (m != null) {
-r.groupIndex = 99;
-r.sizeStr = m.size;
-r.typeStr = m.mountType;
-r.opCost = m.opCost;
-r.range = m.range;
-r.dps = m.dps;
-r.fluxPerSec = m.fluxPerSec;
-r.damageTypeStr = m.damageType;
-r.modOrigin = resoudreNomModItem(m.modOrigin, wId);
-if (!m.displayName.isEmpty()) r.displayName = m.displayName;
-}
-if (X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON)) {
-WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
-r.spec = ws;
-r.displayName = ws.getWeaponName();
-r.modOrigin = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
-r.opCost = Math.round(ws.getOrdnancePointCost(null));
-r.range = Math.round(ws.getMaxRange());
-r.sprite = ws.getTurretSpriteName();
-if (ws.getDerivedStats() != null) {
-r.dps = ws.getDerivedStats().getDps();
-r.fluxPerSec = ws.getDerivedStats().getFluxPerSecond();
-}
-r.damageTypeStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
-} else {
-r.disponible = false;
-if (r.displayName.isEmpty()) r.displayName = wId;
-if ("Vanilla".equals(r.modOrigin)) r.modOrigin = resoudreNomModItem("", wId);
-}
-rows.add(r);
+private static String nettoyerIdLisible(String id) {
+if (id == null) return "";
+String clean = id.trim();
+String[] prefixes = new String[]{
+"sun_sl_", "mhmods_", "vice_", "rat_", "exotica_", "et_", "shu_", "indevo_", "sotf_", "hmp_", "hpmp_", "nskr_", "swp_", "uaf_"
+};
+for (int i = 0; i < prefixes.length; i++) {
+if (clean.toLowerCase().startsWith(prefixes[i])) {
+clean = clean.substring(prefixes[i].length());
+break;
 }
 }
-if (rows.isEmpty()) {
-tp.addPara(X1Localisation.tr("   No weapon fitted.", "   Aucune arme equipee."), Color.GRAY, 4f);
+clean = clean.replace("_", " ").trim();
+if (clean.isEmpty()) return id;
+return Character.toUpperCase(clean.charAt(0)) + clean.substring(1);
+}
+private static X1HullmodArchiveMeta trouverHullmodMeta(List hullmodsMetaList, String hmId) {
+if (hullmodsMetaList == null || hmId == null) return null;
+for (int i = 0; i < hullmodsMetaList.size(); i++) {
+Object obj = hullmodsMetaList.get(i);
+if (obj instanceof X1HullmodArchiveMeta) {
+X1HullmodArchiveMeta m = (X1HullmodArchiveMeta) obj;
+if (hmId.equals(m.modId)) return m;
+}
+}
+return null;
+}
+public static String resoudreLibelleHullmodArchive(String hmId, List hullmodsMetaList) {
+HullModSpecAPI hm = null;
+try {
+if (X1ModChecker.existeDansJeu(hmId, X1ModChecker.TYPE_HULLMOD)) {
+hm = Global.getSettings().getHullModSpec(hmId);
+}
+} catch (Throwable ignored) {}
+if (hm != null && hm.getDisplayName() != null && !hm.getDisplayName().isEmpty()) {
+String mod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
+return hm.getDisplayName() + " [" + mod + "]";
+}
+X1HullmodArchiveMeta m = trouverHullmodMeta(hullmodsMetaList, hmId);
+if (m != null && m.displayName != null && !m.displayName.isEmpty()) {
+return m.displayName + " [" + resoudreNomModItem(m.modOrigin, hmId) + "]";
+}
+String guessedMod = devinerModParPrefixeId(hmId);
+if (!guessedMod.isEmpty()) {
+return nettoyerIdLisible(hmId) + " [" + guessedMod + "]";
+}
+return nettoyerIdLisible(hmId);
+}
+public static void remplirContenuOngletArmesWingsModsArchive(TooltipMakerAPI tp, X1StructureArchive arc) {
+if (tp == null || arc == null) return;
+afficherSousOngletArmes(tp, null, arc, null, "GROUPS");
+afficherSousOngletWings(tp, arc, null);
+afficherSousOngletHullmods(tp, arc, null, 460f);
+}
+public static void remplirContenuOnglet(TooltipMakerAPI tp, X1RefitState state, FleetMemberAPI member, X1StructureArchive arc, float width) {
+if (tp == null || state == null) return;
+String tab = (state.inspectTab != null && !state.inspectTab.isEmpty()) ? state.inspectTab : "FULL";
+String sortMode = (state.weaponSortMode != null && !state.weaponSortMode.isEmpty()) ? state.weaponSortMode : "GROUPS";
+if ("FULL".equals(tab)) {
+if (member != null) {
+X1RefitDetailHelper.afficherDetailsVaisseauFlotte(tp, member, width);
+X1WeaponAgcAdvisor.ajouterBoutonBasculeAGC(tp, state, 230f, 8f);
+X1WeaponAgcAdvisor.afficherSyntheseAGC(tp, state, member, null);
+} else if (arc != null) {
+afficherDetailsArchiveComplet(tp, state, arc, width, sortMode);
+}
 return;
 }
-final String fMode = mode;
-Collections.sort(rows, new Comparator() {
-public int compare(Object o1, Object o2) {
-WeaponDisplayRow a = (WeaponDisplayRow) o1;
-WeaponDisplayRow b = (WeaponDisplayRow) o2;
-if ("SIZE".equals(fMode)) {
-int c = rangTailleArme(b.sizeStr) - rangTailleArme(a.sizeStr);
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("WEAPONS".equals(tab)) {
+afficherSousOngletArmes(tp, state, arc, member, sortMode);
+return;
 }
-if ("TYPE".equals(fMode)) {
-int c = a.damageTypeStr.compareToIgnoreCase(b.damageTypeStr);
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("WINGS".equals(tab)) {
+afficherSousOngletWings(tp, arc, member);
+return;
 }
-if ("RANGE".equals(fMode)) {
-int c = b.range - a.range;
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("MODS".equals(tab)) {
+afficherSousOngletHullmods(tp, arc, member, width);
+return;
 }
-if ("DPS".equals(fMode)) {
-int c = Float.compare(b.dps, a.dps);
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("ALTS_IMPLANTS".equals(tab)) {
+afficherSousOngletAlterationsEtImplants(tp, arc, member, width);
+return;
 }
-if ("FLUX".equals(fMode)) {
-int c = Float.compare(b.fluxPerSec, a.fluxPerSec);
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("OFFICER".equals(tab)) {
+afficherSousOngletOfficier(tp, arc, member, width);
+return;
 }
-if ("COST".equals(fMode)) {
-int c = b.opCost - a.opCost;
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("COMMANDER".equals(tab)) {
+afficherProfilCommandant(tp, arc, width);
+return;
 }
-if ("MOD".equals(fMode)) {
-int c = a.modOrigin.compareToIgnoreCase(b.modOrigin);
-return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+if ("ANALYSIS".equals(tab)) {
+afficherSousOngletAnalyseComplete(tp, state, arc, member, width);
+return;
 }
-if (a.groupIndex != b.groupIndex) return a.groupIndex - b.groupIndex;
-return a.slotId.compareToIgnoreCase(b.slotId);
+if ("MODLIST".equals(tab)) {
+afficherModlist(tp, arc, member);
+return;
 }
-});
-for (int i = 0; i < rows.size(); i++) {
-WeaponDisplayRow r = (WeaponDisplayRow) rows.get(i);
-String grpTag = (r.groupIndex > 0 && r.groupIndex < 90) ? ("[G" + r.groupIndex + " " + r.slotId + "] ") : ("[" + r.slotId + "] ");
-String sizeType = (!r.sizeStr.isEmpty() || !r.typeStr.isEmpty()) ? (" (" + r.sizeStr + " " + r.typeStr + ")") : "";
-String mountSuffix = !r.mountInfo.isEmpty() ? (" | " + r.mountInfo) : "";
-String titre = grpTag + r.displayName + sizeType + mountSuffix + " [" + r.modOrigin + "]";
-String dmgTag = getTagDegats(r.damageTypeStr);
-String stats = r.opCost + " OP  |  " + dmgTag + "  |  DPS: " + Math.round(r.dps) + "  |  "
-+ X1Localisation.tr("Range: ", "Portee : ") + r.range + "  |  Flux: " + Math.round(r.fluxPerSec) + "/s";
-Color cArme = r.disponible ? getCouleurDegatsArme(r.damageTypeStr) : COL_MOD_ABSENT;
-afficherLigneAvecIcone(tp, r.sprite, titre, stats, cArme, critereCol, r.spec, null);
+if ("ADVISOR".equals(tab)) {
+X1RefitAdvisorView.afficherOngletConseiller(tp, state, member, arc, width);
+return;
+}
+if (member != null) {
+X1RefitDetailHelper.afficherDetailsVaisseauFlotte(tp, member, width);
+} else if (arc != null) {
+afficherDetailsArchiveComplet(tp, state, arc, width, sortMode);
 }
 }
-private static int rangTailleArme(String s) {
-if ("LARGE".equalsIgnoreCase(s)) return 3;
-if ("MEDIUM".equalsIgnoreCase(s)) return 2;
-if ("SMALL".equalsIgnoreCase(s)) return 1;
-return 0;
+public static void afficherDetailsArchiveComplet(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, float width, String sortMode) {
+if (tp == null || arc == null) return;
+tp.setParaFont(Fonts.ORBITRON_16);
+String hullModOrigin = resoudreNomModItem(arc.hullModOrigin, arc.hullId);
+String titreBase = (!arc.hullName.isEmpty() ? arc.hullName : arc.hullId) + " [" + hullModOrigin + "]";
+LabelAPI titleLbl = tp.addPara(X1RefitWorkshopBuilder.espacerMotsTitre(titreBase), Color.CYAN, 4f);
+titleLbl.setAlignment(Alignment.MID);
+tp.setParaFontDefault();
+tp.addSpacer(14f);
+String baseSummary = X1Localisation.trf(
+"Vents: %d  |  Caps: %d",
+"Vents : %d  |  Caps : %d",
+Integer.valueOf(arc.fluxVents), Integer.valueOf(arc.fluxCapacitors)
+);
+if (arc.hullOpMax > 0) {
+baseSummary = "OP: " + arc.hullOpMax + "  |  " + baseSummary;
 }
-private static String getTagDegats(String dt) {
-if ("KINETIC".equalsIgnoreCase(dt)) return "(KIN)";
-if ("HIGH_EXPLOSIVE".equalsIgnoreCase(dt)) return "(HE)";
-if ("ENERGY".equalsIgnoreCase(dt)) return "(ENE)";
-if ("FRAGMENTATION".equalsIgnoreCase(dt)) return "(FRAG)";
-if ("MISSILE".equalsIgnoreCase(dt)) return "(MISSILE)";
-return "(" + dt + ")";
+tp.addPara(baseSummary, Color.WHITE, 4f);
+if (arc.hullArmor > 0 || arc.hullCapacity > 0 || arc.hullDissipation > 0) {
+tp.addPara(X1Localisation.trf(
+"Armor: %d  |  Flux: %d/s (Cap %d)",
+"Blindage : %d  |  Flux : %d/s (Cap %d)",
+Integer.valueOf(arc.hullArmor), Integer.valueOf(arc.hullDissipation), Integer.valueOf(arc.hullCapacity)
+), Color.LIGHT_GRAY, 2f);
 }
-public static void afficherSousOngletWings(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member) {
+if (arc.armes == null || arc.armes.isEmpty()) {
+ajouterTitreSectionAere(tp, X1Localisation.tr("EQUIPPED  WEAPONS", "ARMES  INSTALLEES"), Color.CYAN, 14f);
+tp.addPara(X1Localisation.tr("   No weapon fitted.", "   Aucune arme equipee."), Color.GRAY, 2f);
+} else {
+afficherSousOngletArmes(tp, state, arc, null, sortMode);
+}
+X1WeaponAgcAdvisor.ajouterBoutonBasculeAGC(tp, state, 230f, 8f);
+X1WeaponAgcAdvisor.afficherSyntheseAGC(tp, state, null, arc);
+if (arc.wings == null || arc.wings.isEmpty()) {
+ajouterTitreSectionAere(tp, X1Localisation.tr("FIGHTER  WINGS", "ESCADRILLES  (WINGS)"), Color.ORANGE, 14f);
+tp.addPara(X1Localisation.tr("   No fighter wing fitted.", "   Aucune escadrille equipee."), Color.GRAY, 2f);
+} else {
+afficherSousOngletWings(tp, arc, null);
+}
+afficherSousOngletHullmods(tp, arc, null, width);
+afficherSousOngletAlterationsEtImplants(tp, arc, null, width);
+afficherSousOngletOfficier(tp, arc, null, width);
+afficherProfilCommandant(tp, arc, width);
+afficherModlist(tp, arc, null);
+}
+    public static void afficherSousOngletArmes(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, FleetMemberAPI member, String sortMode) {
+        if (tp == null) return;
+        String mode = (sortMode != null && !sortMode.isEmpty()) ? sortMode : "GROUPS";
+        String critereLbl = getLibelleBoutonTriActif(mode);
+        Color critereCol = getCouleurCritereTri(mode);
+        ajouterTitreSectionAere(tp, X1Localisation.tr("EQUIPPED  WEAPONS  (", "ARMES  INSTALLEES  (") + critereLbl + ")", Color.CYAN, 12f);
+        ajouterLexiqueDegatsArmes(tp);
+        List rows = new ArrayList();
+        if (member != null && member.getVariant() != null) {
+            ShipVariantAPI v = member.getVariant();
+            ShipHullSpecAPI hs = v.getHullSpec();
+            Map slotGroupMap = new HashMap();
+            List groups = v.getWeaponGroups();
+            if (groups != null) {
+                for (int g = 0; g < groups.size(); g++) {
+                    WeaponGroupSpec wg = (WeaponGroupSpec) groups.get(g);
+                    if (wg != null && wg.getSlots() != null) {
+                        for (String sId : wg.getSlots()) slotGroupMap.put(sId, Integer.valueOf(g + 1));
+                    }
+                }
+            }
+            for (String sId : v.getFittedWeaponSlots()) {
+                String wId = v.getWeaponId(sId);
+                if (wId == null || wId.isEmpty()) continue;
+                WeaponDisplayRow r = new WeaponDisplayRow();
+                r.slotId = sId;
+                r.weaponId = wId;
+                r.groupIndex = slotGroupMap.containsKey(sId) ? ((Integer) slotGroupMap.get(sId)).intValue() : 99;
+                if (hs != null && hs.getWeaponSlot(sId) != null) {
+                    WeaponSlotAPI wsSlot = hs.getWeaponSlot(sId);
+                    r.sizeStr = wsSlot.getSlotSize() != null ? wsSlot.getSlotSize().name() : "";
+                    r.typeStr = wsSlot.getWeaponType() != null ? wsSlot.getWeaponType().name() : "";
+                    String mount = wsSlot.isHardpoint() ? X1Localisation.tr("HARDPOINT (Fixed)", "HARDPOINT (Fixe)") : X1Localisation.tr("TURRET", "TOURELLE");
+                    r.mountInfo = mount + " | Arc " + Math.round(wsSlot.getArc()) + " deg";
+                }
+                if (X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON)) {
+                    WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
+                    r.spec = ws;
+                    r.displayName = ws.getWeaponName();
+                    r.modOrigin = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
+                    r.opCost = Math.round(ws.getOrdnancePointCost(null));
+                    r.range = Math.round(ws.getMaxRange());
+                    r.sprite = ws.getTurretSpriteName();
+                    if (ws.getDerivedStats() != null) {
+                        r.dps = ws.getDerivedStats().getDps();
+                        r.fluxPerSec = ws.getDerivedStats().getFluxPerSecond();
+                    }
+                    r.damageTypeStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
+                } else {
+                    r.disponible = false;
+                    r.displayName = wId;
+                    r.modOrigin = resoudreNomModItem("", wId);
+                }
+                rows.add(r);
+            }
+        } else if (arc != null && arc.armes != null) {
+            Map metaMap = new HashMap();
+            if (arc.armesMeta != null) {
+                for (int i = 0; i < arc.armesMeta.size(); i++) {
+                    X1ArmeArchiveMeta m = (X1ArmeArchiveMeta) arc.armesMeta.get(i);
+                    if (m != null && m.slotId != null) metaMap.put(m.slotId, m);
+                }
+            }
+            for (Object key : arc.armes.keySet()) {
+                String sId = String.valueOf(key);
+                String wId = String.valueOf(arc.armes.get(key));
+                WeaponDisplayRow r = new WeaponDisplayRow();
+                r.slotId = sId;
+                r.weaponId = wId;
+                X1ArmeArchiveMeta m = (X1ArmeArchiveMeta) metaMap.get(sId);
+                if (m != null) {
+                    r.groupIndex = 99;
+                    r.sizeStr = m.size;
+                    r.typeStr = m.mountType;
+                    r.opCost = m.opCost;
+                    r.range = m.range;
+                    r.dps = m.dps;
+                    r.fluxPerSec = m.fluxPerSec;
+                    r.damageTypeStr = m.damageType;
+                    r.modOrigin = resoudreNomModItem(m.modOrigin, wId);
+                    if (!m.displayName.isEmpty()) r.displayName = m.displayName;
+                }
+                if (X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON)) {
+                    WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
+                    r.spec = ws;
+                    r.displayName = ws.getWeaponName();
+                    r.modOrigin = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
+                    r.opCost = Math.round(ws.getOrdnancePointCost(null));
+                    r.range = Math.round(ws.getMaxRange());
+                    r.sprite = ws.getTurretSpriteName();
+                    if (ws.getDerivedStats() != null) {
+                        r.dps = ws.getDerivedStats().getDps();
+                        r.fluxPerSec = ws.getDerivedStats().getFluxPerSecond();
+                    }
+                    r.damageTypeStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
+                } else {
+                    r.disponible = false;
+                    if (r.displayName.isEmpty()) r.displayName = wId;
+                    if ("Vanilla".equals(r.modOrigin)) r.modOrigin = resoudreNomModItem("", wId);
+                }
+                rows.add(r);
+            }
+        }
+        if (rows.isEmpty()) {
+            tp.addPara(X1Localisation.tr("   No weapon fitted.", "   Aucune arme equipee."), Color.GRAY, 4f);
+            return;
+        }
+        final String fMode = mode;
+        Collections.sort(rows, new Comparator() {
+            public int compare(Object o1, Object o2) {
+                WeaponDisplayRow a = (WeaponDisplayRow) o1;
+                WeaponDisplayRow b = (WeaponDisplayRow) o2;
+                if ("SIZE".equals(fMode)) {
+                    int c = rangTailleArme(b.sizeStr) - rangTailleArme(a.sizeStr);
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("TYPE".equals(fMode)) {
+                    int c = a.damageTypeStr.compareToIgnoreCase(b.damageTypeStr);
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("RANGE".equals(fMode)) {
+                    int c = b.range - a.range;
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("DPS".equals(fMode)) {
+                    int c = Float.compare(b.dps, a.dps);
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("FLUX".equals(fMode)) {
+                    int c = Float.compare(b.fluxPerSec, a.fluxPerSec);
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("COST".equals(fMode)) {
+                    int c = b.opCost - a.opCost;
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if ("MOD".equals(fMode)) {
+                    int c = a.modOrigin.compareToIgnoreCase(b.modOrigin);
+                    return c != 0 ? c : a.displayName.compareToIgnoreCase(b.displayName);
+                }
+                if (a.groupIndex != b.groupIndex) return a.groupIndex - b.groupIndex;
+                return a.slotId.compareToIgnoreCase(b.slotId);
+            }
+        });
+        for (int i = 0; i < rows.size(); i++) {
+            WeaponDisplayRow r = (WeaponDisplayRow) rows.get(i);
+            String grpTag = (r.groupIndex > 0 && r.groupIndex < 90) ? ("[G" + r.groupIndex + " " + r.slotId + "] ") : ("[" + r.slotId + "] ");
+            String sizeType = (!r.sizeStr.isEmpty() || !r.typeStr.isEmpty()) ? (" (" + r.sizeStr + " " + r.typeStr + ")") : "";
+            String mountSuffix = !r.mountInfo.isEmpty() ? (" | " + r.mountInfo) : "";
+            String titre = grpTag + r.displayName + sizeType + mountSuffix + " [" + r.modOrigin + "]";
+            String dmgTag = getTagDegats(r.damageTypeStr);
+            String stats = r.opCost + " OP  |  " + dmgTag + "  |  DPS: " + Math.round(r.dps) + "  |  "
+                    + X1Localisation.tr("Range: ", "Portee : ") + r.range + "  |  Flux: " + Math.round(r.fluxPerSec) + "/s";
+            Color cArme = r.disponible ? getCouleurDegatsArme(r.damageTypeStr) : COL_MOD_ABSENT;
+            afficherLigneAvecIcone(tp, r.sprite, titre, stats, cArme, critereCol, r.spec, null);
+        }
+    }
+
+    private static int rangTailleArme(String s) {
+        if ("LARGE".equalsIgnoreCase(s)) return 3;
+        if ("MEDIUM".equalsIgnoreCase(s)) return 2;
+        if ("SMALL".equalsIgnoreCase(s)) return 1;
+        return 0;
+    }
+
+    private static String getTagDegats(String dt) {
+        if ("KINETIC".equalsIgnoreCase(dt)) return "(KIN)";
+        if ("HIGH_EXPLOSIVE".equalsIgnoreCase(dt)) return "(HE)";
+        if ("ENERGY".equalsIgnoreCase(dt)) return "(ENE)";
+        if ("FRAGMENTATION".equalsIgnoreCase(dt)) return "(FRAG)";
+        if ("MISSILE".equalsIgnoreCase(dt)) return "(MISSILE)";
+        return "(" + dt + ")";
+    }
+
+    public static void afficherSousOngletWings(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member) {
 if (tp == null) return;
 ajouterTitreSectionAere(tp, X1Localisation.tr("FIGHTER  WINGS  (BAYS)", "ESCADRILLES  (WINGS)"), Color.ORANGE, 12f);
 List wingIds = new ArrayList();
@@ -773,9 +797,9 @@ String modName = X1ModChecker.getNomModOrigineParType(mId, X1ModChecker.TYPE_HUL
 String tag = isSMod ? "S-Mod" : (isDMod ? "D-Mod" : (isBuiltIn ? "Built-In" : (hm.getCostFor(hSize) + " OP")));
 Color cTitre = isSMod ? new Color(110, 245, 160) : (isDMod ? new Color(255, 110, 85) : Color.WHITE);
 String statsDesc = X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, member);
-afficherLigneAvecIcone(tp, hm.getSpriteName(),
+ajouterFicheHullmod(tp, hm, hSize,
 hm.getDisplayName() + " [" + modName + "]  -  " + tag,
-statsDesc, cTitre, Color.LIGHT_GRAY, null, null);
+statsDesc, cTitre);
 shown++;
 }
 } else {
@@ -792,170 +816,160 @@ if (shown == 0) {
 tp.addPara(X1Localisation.tr("   No visible hullmod, S-Mod or D-Mod.", "   Aucun hullmod, S-Mod ou D-Mod visible."), Color.GRAY, 4f);
 }
 }
-    public static void afficherSousOngletAlterationsEtImplants(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member, float width) {
-        if (tp == null) return;
-        ajouterTitreSectionAere(tp, X1Localisation.tr("HULL  ALTERATIONS  &  CYBERNETIC  IMPLANTS", "ALTERATIONS  DE  COQUE  &  IMPLANTS  CYBERNETIQUES"), new Color(255, 210, 120), 12f);
-
-        HullSize hSize = HullSize.CRUISER;
-        if (member != null && member.getHullSpec() != null) {
-            hSize = member.getHullSpec().getHullSize();
-        }
-
-        int totalCount = 0;
-
-        List altIds = new ArrayList();
-        if (member != null) {
-            altIds.addAll(X1RefitModDetector.listerAlterationsVaisseau(member));
-        } else if (arc != null) {
-            if (arc.alterations != null) altIds.addAll(arc.alterations);
-            if (arc.permaMods != null) {
-                for (int i = 0; i < arc.permaMods.size(); i++) {
-                    String m = String.valueOf(arc.permaMods.get(i));
-                    if (X1RefitModDetector.estHullmodAlteration(m) && !altIds.contains(m)) altIds.add(m);
-                }
-            }
-            if (arc.hullmods != null) {
-                for (int i = 0; i < arc.hullmods.size(); i++) {
-                    String m = String.valueOf(arc.hullmods.get(i));
-                    if (X1RefitModDetector.estHullmodAlteration(m) && !altIds.contains(m)) altIds.add(m);
-                }
-            }
-        }
-
-        for (int i = 0; i < altIds.size(); i++) {
-            String aId = String.valueOf(altIds.get(i));
-            if (X1ModChecker.existeDansJeu(aId, X1ModChecker.TYPE_HULLMOD)) {
-                HullModSpecAPI hm = Global.getSettings().getHullModSpec(aId);
-                if (hm != null) {
-                    String modName = X1ModChecker.getNomModOrigineParType(aId, X1ModChecker.TYPE_HULLMOD);
-                    String statsDesc = X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, member);
-                    afficherLigneAvecIcone(tp, hm.getSpriteName(),
-                            hm.getDisplayName() + " [" + modName + "]  -  " + X1Localisation.tr("Alteration", "Alteration"),
-                            statsDesc, new Color(255, 210, 120), Color.LIGHT_GRAY, null, null);
-                    totalCount++;
-                }
-            } else {
-                String lbl = resoudreLibelleHullmodArchive(aId, arc != null ? arc.alterationsMeta : null);
-                afficherLigneAvecIcone(tp, null,
-                        lbl + "  -  " + X1Localisation.tr("Alteration (Missing Mod)", "Alteration (Mod absent)"),
-                        "", COL_MOD_ABSENT, Color.GRAY, null, null);
-                totalCount++;
-            }
-        }
-
-        if (member != null) {
-            PersonAPI cap = member.getCaptain();
-            if (cap != null && !cap.isDefault() && !cap.isPlayer()) {
-                List capImplants = X1RefitSkillHelper.detecterImplantsEtAugmentations(cap);
-                for (int i = 0; i < capImplants.size(); i++) {
-                    SkillLevelAPI sl = (SkillLevelAPI) capImplants.get(i);
-                    SkillSpecAPI sp = sl.getSkill();
-                    boolean isElite = sl.getLevel() >= 2f;
-                    String modName = X1ModChecker.getNomModOrigineParType(sp.getId(), X1ModChecker.TYPE_SKILL);
-                    String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sp.getId(), isElite);
-                    afficherLigneAvecIcone(tp, sp.getSpriteName(),
-                            sp.getName() + " [" + modName + "]  -  " + X1Localisation.tr("Officer Implant", "Implant Officier") + (isElite ? " [ELITE]" : ""),
-                            stats, new Color(130, 245, 185), Color.LIGHT_GRAY, null, null);
-                    totalCount++;
-                }
-            }
-            if (Global.getSector() != null && Global.getSector().getPlayerPerson() != null) {
-                PersonAPI player = Global.getSector().getPlayerPerson();
-                List cmdImplants = X1RefitSkillHelper.detecterImplantsEtAugmentations(player);
-                for (int i = 0; i < cmdImplants.size(); i++) {
-                    SkillLevelAPI sl = (SkillLevelAPI) cmdImplants.get(i);
-                    SkillSpecAPI sp = sl.getSkill();
-                    boolean isElite = sl.getLevel() >= 2f;
-                    String modName = X1ModChecker.getNomModOrigineParType(sp.getId(), X1ModChecker.TYPE_SKILL);
-                    String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sp.getId(), isElite);
-                    afficherLigneAvecIcone(tp, sp.getSpriteName(),
-                            sp.getName() + " [" + modName + "]  -  " + X1Localisation.tr("Commander Implant", "Implant Commandant") + (isElite ? " [ELITE]" : ""),
-                            stats, new Color(210, 175, 255), Color.LIGHT_GRAY, null, null);
-                    totalCount++;
-                }
-            }
-        } else if (arc != null) {
-            if (arc.skillsMeta != null) {
-                for (int i = 0; i < arc.skillsMeta.size(); i++) {
-                    X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.skillsMeta.get(i);
-                    if (sm != null && X1RefitSkillHelper.estSkillImplantOuAugment(sm.skillId)) {
-                        SkillSpecAPI sp = X1ModChecker.existeDansJeu(sm.skillId, X1ModChecker.TYPE_SKILL) ? Global.getSettings().getSkillSpec(sm.skillId) : null;
-                        String name = sp != null ? sp.getName() : sm.displayName;
-                        String modName = resoudreNomModItem(sm.modOrigin, sm.skillId);
-                        String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sm.skillId, sm.level >= 2);
-                        afficherLigneAvecIcone(tp, sp != null ? sp.getSpriteName() : null,
-                                name + " [" + modName + "]  -  " + X1Localisation.tr("Officer Implant", "Implant Officier"),
-                                stats, new Color(130, 245, 185), Color.LIGHT_GRAY, null, null);
-                        totalCount++;
-                    }
-                }
-            }
-            if (arc.commanderSkillsMeta != null) {
-                for (int i = 0; i < arc.commanderSkillsMeta.size(); i++) {
-                    X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.commanderSkillsMeta.get(i);
-                    if (sm != null && X1RefitSkillHelper.estSkillImplantOuAugment(sm.skillId)) {
-                        SkillSpecAPI sp = X1ModChecker.existeDansJeu(sm.skillId, X1ModChecker.TYPE_SKILL) ? Global.getSettings().getSkillSpec(sm.skillId) : null;
-                        String name = sp != null ? sp.getName() : sm.displayName;
-                        String modName = resoudreNomModItem(sm.modOrigin, sm.skillId);
-                        String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sm.skillId, sm.level >= 2);
-                        afficherLigneAvecIcone(tp, sp != null ? sp.getSpriteName() : null,
-                                name + " [" + modName + "]  -  " + X1Localisation.tr("Commander Implant", "Implant Commandant"),
-                                stats, new Color(210, 175, 255), Color.LIGHT_GRAY, null, null);
-                        totalCount++;
-                    }
-                }
-            }
-        }
-
-        if (totalCount == 0) {
-            tp.addPara(X1Localisation.tr("   No hull alteration or cybernetic implant installed.", "   Aucune alteration de coque ni implant cybernetique installe."), Color.GRAY, 4f);
-        }
-    }
-
-    public static void afficherSousOngletOfficier(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member, float width) {
-        if (tp == null) return;
-        if (member != null) {
-            X1RefitSkillHelper.afficherOfficierVaisseau(tp, member.getCaptain());
-        } else if (arc != null) {
-            X1RefitSkillHelper.afficherOfficierArchive(tp, arc);
-        }
-    }
-
-    public static void afficherProfilCommandant(TooltipMakerAPI tp, X1StructureArchive arc, float width) {
-        if (tp == null) return;
-        if (arc != null) {
-            X1RefitSkillHelper.afficherCommandantArchive(tp, arc);
-        } else {
-            X1RefitSkillHelper.afficherCommandantActif(tp);
-        }
-    }
-
-    public static void afficherSousOngletAnalyseComplete(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, FleetMemberAPI member, float width) {
-        if (tp == null || state == null) return;
-        X1RefitStatsCalc.TacticalStats st = (member != null)
-                ? X1RefitStatsCalc.calculerStatsVaisseau(member)
-                : X1RefitStatsCalc.calculerStatsArchive(arc, null);
-
-        ajouterTitreSectionAere(tp, X1Localisation.tr("TACTICAL  &  LOGISTICS  AUDIT", "AUDIT  TACTIQUE  &  LOGISTIQUE"), new Color(120, 225, 255), 12f);
-
-        tp.addPara(X1Localisation.trf(
-                "Hull: %d (Base %d)  |  Armor: %d (Base %d)  |  Speed: %d (Base %d)",
-                "Coque : %d (Base %d)  |  Blindage : %d (Base %d)  |  Vitesse : %d (Base %d)",
-                Integer.valueOf(st.hull), Integer.valueOf(st.baseHull),
-                Integer.valueOf(st.armor), Integer.valueOf(st.baseArmor),
-                Integer.valueOf(st.topSpeed), Integer.valueOf(st.baseTopSpeed)
-        ), Color.WHITE, 4f);
-
-        tp.addPara(X1Localisation.trf(
-                "Flux Dissipation: %d/s (Base %d)  |  Flux Capacity: %d (Base %d)  |  Full Vent: %.1fs",
-                "Dissipation Flux : %d/s (Base %d)  |  Capacite Flux : %d (Base %d)  |  Vent Complet : %.1fs",
-                Integer.valueOf(st.fluxDissipation), Integer.valueOf(st.baseFluxDissipation),
-                Integer.valueOf(st.fluxCapacity), Integer.valueOf(st.baseFluxCapacity),
-                Float.valueOf(st.fullVentSeconds)
-        ), new Color(130, 210, 255), 4f);
-
-        tp.addPara(X1Localisation.trf(
-                "Burst DPS: %d (Base %d)  |  Sustained DPS: %d  |  Weapon Flux: %d/s  |  Weighted Range: %d",
+public static void afficherSousOngletAlterationsEtImplants(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member, float width) {
+if (tp == null) return;
+ajouterTitreSectionAere(tp, X1Localisation.tr("HULL  ALTERATIONS  &  CYBERNETIC  IMPLANTS", "ALTERATIONS  DE  COQUE  &  IMPLANTS  CYBERNETIQUES"), new Color(255, 210, 120), 12f);
+HullSize hSize = HullSize.CRUISER;
+if (member != null && member.getHullSpec() != null) {
+hSize = member.getHullSpec().getHullSize();
+} else if (arc != null && arc.hullId != null && X1ModChecker.existeDansJeu(arc.hullId, X1ModChecker.TYPE_HULL)) {
+ShipHullSpecAPI hs = Global.getSettings().getHullSpec(arc.hullId);
+if (hs != null) hSize = hs.getHullSize();
+}
+int totalCount = 0;
+List altIds = new ArrayList();
+if (member != null) {
+altIds.addAll(X1RefitModDetector.listerAlterationsVaisseau(member));
+} else if (arc != null) {
+if (arc.alterations != null) altIds.addAll(arc.alterations);
+if (arc.permaMods != null) {
+for (int i = 0; i < arc.permaMods.size(); i++) {
+String m = String.valueOf(arc.permaMods.get(i));
+if (X1RefitModDetector.estHullmodAlteration(m) && !altIds.contains(m)) altIds.add(m);
+}
+}
+if (arc.hullmods != null) {
+for (int i = 0; i < arc.hullmods.size(); i++) {
+String m = String.valueOf(arc.hullmods.get(i));
+if (X1RefitModDetector.estHullmodAlteration(m) && !altIds.contains(m)) altIds.add(m);
+}
+}
+}
+for (int i = 0; i < altIds.size(); i++) {
+String aId = String.valueOf(altIds.get(i));
+if (X1ModChecker.existeDansJeu(aId, X1ModChecker.TYPE_HULLMOD)) {
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(aId);
+if (hm != null) {
+String modName = X1ModChecker.getNomModOrigineParType(aId, X1ModChecker.TYPE_HULLMOD);
+String statsDesc = X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, member);
+ajouterFicheHullmod(tp, hm, hSize,
+hm.getDisplayName() + " [" + modName + "]  -  " + X1Localisation.tr("Alteration", "Alteration"),
+statsDesc, new Color(255, 210, 120));
+totalCount++;
+}
+} else {
+String lbl = resoudreLibelleHullmodArchive(aId, arc != null ? arc.alterationsMeta : null);
+afficherLigneAvecIcone(tp, null,
+lbl + "  -  " + X1Localisation.tr("Alteration (Missing Mod)", "Alteration (Mod absent)"),
+"", COL_MOD_ABSENT, Color.GRAY, null, null);
+totalCount++;
+}
+}
+if (member != null) {
+PersonAPI cap = member.getCaptain();
+if (cap != null && !cap.isDefault() && !cap.isPlayer()) {
+List capImplants = X1RefitSkillHelper.detecterImplantsEtAugmentations(cap);
+for (int i = 0; i < capImplants.size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) capImplants.get(i);
+SkillSpecAPI sp = sl.getSkill();
+boolean isElite = sl.getLevel() >= 2f;
+String modName = X1ModChecker.getNomModOrigineParType(sp.getId(), X1ModChecker.TYPE_SKILL);
+String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sp.getId(), isElite);
+afficherLigneAvecIcone(tp, sp.getSpriteName(),
+sp.getName() + " [" + modName + "]  -  " + X1Localisation.tr("Officer Implant", "Implant Officier") + (isElite ? " [ELITE]" : ""),
+stats, new Color(130, 245, 185), Color.LIGHT_GRAY, null, null);
+totalCount++;
+}
+}
+if (Global.getSector() != null && Global.getSector().getPlayerPerson() != null) {
+PersonAPI player = Global.getSector().getPlayerPerson();
+List cmdImplants = X1RefitSkillHelper.detecterImplantsEtAugmentations(player);
+for (int i = 0; i < cmdImplants.size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) cmdImplants.get(i);
+SkillSpecAPI sp = sl.getSkill();
+boolean isElite = sl.getLevel() >= 2f;
+String modName = X1ModChecker.getNomModOrigineParType(sp.getId(), X1ModChecker.TYPE_SKILL);
+String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sp.getId(), isElite);
+afficherLigneAvecIcone(tp, sp.getSpriteName(),
+sp.getName() + " [" + modName + "]  -  " + X1Localisation.tr("Commander Implant", "Implant Commandant") + (isElite ? " [ELITE]" : ""),
+stats, new Color(210, 175, 255), Color.LIGHT_GRAY, null, null);
+totalCount++;
+}
+}
+} else if (arc != null) {
+if (arc.skillsMeta != null) {
+for (int i = 0; i < arc.skillsMeta.size(); i++) {
+X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.skillsMeta.get(i);
+if (sm != null && X1RefitSkillHelper.estSkillImplantOuAugment(sm.skillId)) {
+SkillSpecAPI sp = X1ModChecker.existeDansJeu(sm.skillId, X1ModChecker.TYPE_SKILL) ? Global.getSettings().getSkillSpec(sm.skillId) : null;
+String name = sp != null ? sp.getName() : sm.displayName;
+String modName = resoudreNomModItem(sm.modOrigin, sm.skillId);
+String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sm.skillId, sm.level >= 2);
+afficherLigneAvecIcone(tp, sp != null ? sp.getSpriteName() : null,
+name + " [" + modName + "]  -  " + X1Localisation.tr("Officer Implant", "Implant Officier"),
+stats, new Color(130, 245, 185), Color.LIGHT_GRAY, null, null);
+totalCount++;
+}
+}
+}
+if (arc.commanderSkillsMeta != null) {
+for (int i = 0; i < arc.commanderSkillsMeta.size(); i++) {
+X1SkillArchiveMeta sm = (X1SkillArchiveMeta) arc.commanderSkillsMeta.get(i);
+if (sm != null && X1RefitSkillHelper.estSkillImplantOuAugment(sm.skillId)) {
+SkillSpecAPI sp = X1ModChecker.existeDansJeu(sm.skillId, X1ModChecker.TYPE_SKILL) ? Global.getSettings().getSkillSpec(sm.skillId) : null;
+String name = sp != null ? sp.getName() : sm.displayName;
+String modName = resoudreNomModItem(sm.modOrigin, sm.skillId);
+String stats = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sm.skillId, sm.level >= 2);
+afficherLigneAvecIcone(tp, sp != null ? sp.getSpriteName() : null,
+name + " [" + modName + "]  -  " + X1Localisation.tr("Commander Implant", "Implant Commandant"),
+stats, new Color(210, 175, 255), Color.LIGHT_GRAY, null, null);
+totalCount++;
+}
+}
+}
+}
+if (totalCount == 0) {
+tp.addPara(X1Localisation.tr("   No hull alteration or cybernetic implant installed.", "   Aucune alteration de coque ni implant cybernetique installe."), Color.GRAY, 4f);
+}
+}
+public static void afficherSousOngletOfficier(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member, float width) {
+if (tp == null) return;
+if (member != null) {
+X1RefitSkillHelper.afficherOfficierVaisseau(tp, member.getCaptain());
+} else if (arc != null) {
+X1RefitSkillHelper.afficherOfficierArchive(tp, arc);
+}
+}
+public static void afficherProfilCommandant(TooltipMakerAPI tp, X1StructureArchive arc, float width) {
+if (tp == null) return;
+if (arc != null) {
+X1RefitSkillHelper.afficherCommandantArchive(tp, arc);
+} else {
+X1RefitSkillHelper.afficherCommandantActif(tp);
+}
+}
+public static void afficherSousOngletAnalyseComplete(TooltipMakerAPI tp, X1RefitState state, X1StructureArchive arc, FleetMemberAPI member, float width) {
+if (tp == null || state == null) return;
+X1RefitStatsCalc.TacticalStats st = (member != null)
+? X1RefitStatsCalc.calculerStatsVaisseau(member)
+: X1RefitStatsCalc.calculerStatsArchive(arc, null);
+ajouterTitreSectionAere(tp, X1Localisation.tr("TACTICAL  &  LOGISTICS  AUDIT", "AUDIT  TACTIQUE  &  LOGISTIQUE"), new Color(120, 225, 255), 12f);
+tp.addPara(X1Localisation.trf(
+"Hull: %d (Base %d)  |  Armor: %d (Base %d)  |  Speed: %d (Base %d)",
+"Coque : %d (Base %d)  |  Blindage : %d (Base %d)  |  Vitesse : %d (Base %d)",
+Integer.valueOf(st.hull), Integer.valueOf(st.baseHull),
+Integer.valueOf(st.armor), Integer.valueOf(st.baseArmor),
+Integer.valueOf(st.topSpeed), Integer.valueOf(st.baseTopSpeed)
+), Color.WHITE, 4f);
+tp.addPara(X1Localisation.trf(
+"Flux Dissipation: %d/s (Base %d)  |  Flux Capacity: %d (Base %d)  |  Full Vent: %.1fs",
+"Dissipation Flux : %d/s (Base %d)  |  Capacite Flux : %d (Base %d)  |  Vent Complet : %.1fs",
+Integer.valueOf(st.fluxDissipation), Integer.valueOf(st.baseFluxDissipation),
+Integer.valueOf(st.fluxCapacity), Integer.valueOf(st.baseFluxCapacity),
+Float.valueOf(st.fullVentSeconds)
+), new Color(130, 210, 255), 4f);
+tp.addPara(X1Localisation.trf(
+"Burst DPS: %d (Base %d)  |  Sustained DPS: %d  |  Weapon Flux: %d/s  |  Weighted Range: %d",
 "DPS Rafale : %d (Base %d)  |  DPS Soutenu : %d  |  Flux Armes : %d/s  |  Portee Ponderee : %d",
 Integer.valueOf(st.totalDps), Integer.valueOf(st.baseTotalDps),
 Integer.valueOf(st.sustainedDps), Integer.valueOf(st.weaponFluxPerSec),
@@ -975,200 +989,208 @@ if (st.modifierGains != null && !st.modifierGains.isEmpty()) {
 ajouterTitreSectionAere(tp, X1Localisation.tr("ACTIVE  HULLMODS  &  SKILLS  BREAKDOWN", "DETAIL  HULLMODS  &  COMPETENCES  ACTIFS"), Color.CYAN, 16f);
 for (int i = 0; i < st.modifierGains.size(); i++) {
 X1RefitStatsCalc.ModifierSourceGain mg = (X1RefitStatsCalc.ModifierSourceGain) st.modifierGains.get(i);
-String line = "[" + mg.sourceCategory + "] " + mg.name + (mg.summary != null && !mg.summary.isEmpty() ? ("  ->  " + mg.summary) : "");
-tp.addPara(line, Color.WHITE, 2f);
+String catTag = "[" + mg.sourceCategory + "]";
+boolean hasSum = (mg.summary != null && !mg.summary.isEmpty());
+String line = catTag + " " + mg.name + (hasSum ? ("  ->  " + mg.summary) : "");
+LabelAPI lbl = tp.addPara(line, Color.WHITE, (i == 0 ? 4f : 8f));
+if (lbl != null) {
+Color tagCol = "S-Mod".equals(mg.sourceCategory) ? new Color(110, 245, 160)
+: ("D-Mod".equals(mg.sourceCategory) ? new Color(255, 110, 85)
+: ("Built-In".equals(mg.sourceCategory) ? new Color(255, 215, 110)
+: (mg.sourceCategory.contains("Skill") ? new Color(195, 155, 255) : Color.CYAN)));
+if (hasSum) {
+lbl.setHighlight(new String[]{catTag, mg.summary});
+lbl.setHighlightColors(new Color[]{tagCol, Color.LIGHT_GRAY});
+} else {
+lbl.setHighlight(new String[]{catTag});
+lbl.setHighlightColors(new Color[]{tagCol});
 }
 }
 }
-    private static class ModDetailEntry {
-        String id = "";
-        String displayName = "";
-        String typeTag = "";
-        boolean existsInGame = true;
-        boolean knownByPlayer = true;
-    }
-
-    private static class ModGroupBundle {
-        String modName = "";
-        List entries = new ArrayList();
-        Set seenKeys = new HashSet();
-        int countHulls = 0;
-        int countWeapons = 0;
-        int countWings = 0;
-        int countHullmods = 0;
-        int countAlts = 0;
-        int countSkills = 0;
-        boolean hasMissing = false;
-        boolean hasUnknown = false;
-    }
-
-    public static void afficherModlist(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member) {
-        if (tp == null) return;
-        ajouterTitreSectionAere(tp, X1Localisation.tr("BUILD  MODLIST  &  AVAILABILITY", "MODLIST  DU  BUILD  &  DISPONIBILITE"), Color.CYAN, 12f);
-        ajouterLexiqueModlist(tp);
-
-        java.util.LinkedHashMap groups = new java.util.LinkedHashMap();
-
-        if (member != null && member.getVariant() != null) {
-            ShipVariantAPI v = member.getVariant();
-            ShipHullSpecAPI hs = v.getHullSpec();
-            if (hs != null) {
-                String hId = hs.getHullId();
-                String hMod = X1ModChecker.getNomModOrigineParType(hId, X1ModChecker.TYPE_HULL);
-                boolean hKnown = estItemConnuJoueur(hId, X1ModChecker.TYPE_HULL);
-                ajouterElementModGroup(groups, hMod, hId, hs.getHullName(), "HULL", X1Localisation.tr("HULL", "COQUE"), true, hKnown);
-            }
-            for (String sId : v.getFittedWeaponSlots()) {
-                String wId = v.getWeaponId(sId);
-                if (wId == null || wId.isEmpty()) continue;
-                String wMod = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
-                WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
-                String wName = ws != null ? ws.getWeaponName() : wId;
-                boolean wKnown = estItemConnuJoueur(wId, X1ModChecker.TYPE_WEAPON);
-                ajouterElementModGroup(groups, wMod, wId, wName, "WEAPON", X1Localisation.tr("WEAPON", "ARME"), true, wKnown);
-            }
-            if (v.getFittedWings() != null) {
-                for (int i = 0; i < v.getFittedWings().size(); i++) {
-                    String fId = (String) v.getFittedWings().get(i);
-                    if (fId == null || fId.isEmpty()) continue;
-                    String fMod = X1ModChecker.getNomModOrigineParType(fId, X1ModChecker.TYPE_FIGHTER);
-                    FighterWingSpecAPI fs = Global.getSettings().getFighterWingSpec(fId);
-                    String fName = fs != null ? fs.getWingName() : fId;
-                    boolean fKnown = estItemConnuJoueur(fId, X1ModChecker.TYPE_FIGHTER);
-                    ajouterElementModGroup(groups, fMod, fId, fName, "WING", "WING", true, fKnown);
-                }
-            }
-            Set sMods = v.getSMods() != null ? new HashSet(v.getSMods()) : new HashSet();
-            for (String hmId : v.getHullMods()) {
-                if (hmId == null || hmId.isEmpty()) continue;
-                HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
-                if (hm != null && hm.isHiddenEverywhere()) continue;
-                String hmMod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
-                String hmName = hm != null ? hm.getDisplayName() : hmId;
-                boolean isAlt = X1RefitModDetector.estHullmodAlteration(hmId);
-                String cat = isAlt ? "ALT" : "HULLMOD";
-                String tag = isAlt ? "ALTERATION" : (sMods.contains(hmId) ? "S-MOD" : "HULLMOD");
-                boolean hmKnown = estItemConnuJoueur(hmId, X1ModChecker.TYPE_HULLMOD);
-                ajouterElementModGroup(groups, hmMod, hmId, hmName, cat, tag, true, hmKnown);
-            }
-            PersonAPI cap = member.getCaptain();
-            if (cap != null && !cap.isDefault() && !cap.isPlayer() && cap.getStats() != null && cap.getStats().getSkillsCopy() != null) {
-                for (int i = 0; i < cap.getStats().getSkillsCopy().size(); i++) {
-                    SkillLevelAPI sl = (SkillLevelAPI) cap.getStats().getSkillsCopy().get(i);
-                    if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
-                    String skId = sl.getSkill().getId();
-                    String skMod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
-                    String tag = X1RefitSkillHelper.estSkillImplantOuAugment(skId) ? "IMPLANT" : "SKILL";
-                    ajouterElementModGroup(groups, skMod, skId, sl.getSkill().getName(), "SKILL", tag, true, true);
-                }
-            }
-        } else if (arc != null) {
-            boolean hEx = X1ModChecker.existeDansJeu(arc.hullId, X1ModChecker.TYPE_HULL);
-            String hMod = resoudreNomModItem(arc.hullModOrigin, arc.hullId);
-            String hName = !arc.hullName.isEmpty() ? arc.hullName : arc.hullId;
-            boolean hKnown = hEx && estItemConnuJoueur(arc.hullId, X1ModChecker.TYPE_HULL);
-            ajouterElementModGroup(groups, hMod, arc.hullId, hName, "HULL", X1Localisation.tr("HULL", "COQUE"), hEx, hKnown);
-
-            Map wMetaById = new HashMap();
-            if (arc.armesMeta != null) {
-                for (int i = 0; i < arc.armesMeta.size(); i++) {
-                    X1ArmeArchiveMeta wm = (X1ArmeArchiveMeta) arc.armesMeta.get(i);
-                    if (wm != null && wm.weaponId != null) wMetaById.put(wm.weaponId, wm);
-                }
-            }
-            if (arc.armes != null) {
-                for (Object val : arc.armes.values()) {
-                    String wId = String.valueOf(val);
-                    boolean ex = X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON);
-                    X1ArmeArchiveMeta wm = (X1ArmeArchiveMeta) wMetaById.get(wId);
-                    String savedWMod = (wm != null) ? wm.modOrigin : "";
-                    String wMod = ex ? X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON) : resoudreNomModItem(savedWMod, wId);
-                    if (!ex && "Vanilla".equalsIgnoreCase(wMod)) wMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
-                    String wName = ex ? Global.getSettings().getWeaponSpec(wId).getWeaponName() : ((wm != null && !wm.displayName.isEmpty()) ? wm.displayName : wId);
-                    boolean wKnown = ex && estItemConnuJoueur(wId, X1ModChecker.TYPE_WEAPON);
-                    ajouterElementModGroup(groups, wMod, wId, wName, "WEAPON", X1Localisation.tr("WEAPON", "ARME"), ex, wKnown);
-                }
-            }
-            Map fMetaById = new HashMap();
-            if (arc.wingsMeta != null) {
-                for (int i = 0; i < arc.wingsMeta.size(); i++) {
-                    X1WingArchiveMeta fm = (X1WingArchiveMeta) arc.wingsMeta.get(i);
-                    if (fm != null && fm.wingId != null) fMetaById.put(fm.wingId, fm);
-                }
-            }
-            if (arc.wings != null) {
-                for (int i = 0; i < arc.wings.size(); i++) {
-                    String fId = String.valueOf(arc.wings.get(i));
-                    boolean ex = X1ModChecker.existeDansJeu(fId, X1ModChecker.TYPE_FIGHTER);
-                    X1WingArchiveMeta fm = (X1WingArchiveMeta) fMetaById.get(fId);
-                    String savedFMod = (fm != null) ? fm.modOrigin : "";
-                    String fMod = ex ? X1ModChecker.getNomModOrigineParType(fId, X1ModChecker.TYPE_FIGHTER) : resoudreNomModItem(savedFMod, fId);
-                    if (!ex && "Vanilla".equalsIgnoreCase(fMod)) fMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
-                    String fName = ex ? Global.getSettings().getFighterWingSpec(fId).getWingName() : ((fm != null && !fm.displayName.isEmpty()) ? fm.displayName : fId);
-                    boolean fKnown = ex && estItemConnuJoueur(fId, X1ModChecker.TYPE_FIGHTER);
-                    ajouterElementModGroup(groups, fMod, fId, fName, "WING", "WING", ex, fKnown);
-                }
-            }
-            Set sMods = arc.smods != null ? new HashSet(arc.smods) : new HashSet();
-            List allHm = new ArrayList();
-            if (arc.smods != null) allHm.addAll(arc.smods);
-            if (arc.permaMods != null) {
-                for (int i = 0; i < arc.permaMods.size(); i++) {
-                    String m = String.valueOf(arc.permaMods.get(i));
-                    if (!allHm.contains(m)) allHm.add(m);
-                }
-            }
-            if (arc.hullmods != null) {
-                for (int i = 0; i < arc.hullmods.size(); i++) {
-                    String m = String.valueOf(arc.hullmods.get(i));
-                    if (!allHm.contains(m)) allHm.add(m);
-                }
-            }
-            if (arc.alterations != null) {
-                for (int i = 0; i < arc.alterations.size(); i++) {
-                    String m = String.valueOf(arc.alterations.get(i));
-                    if (!allHm.contains(m)) allHm.add(m);
-                }
-            }
-            for (int i = 0; i < allHm.size(); i++) {
-                String hmId = String.valueOf(allHm.get(i));
-                boolean ex = X1ModChecker.existeDansJeu(hmId, X1ModChecker.TYPE_HULLMOD);
-                if (ex) {
-                    HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
-                    if (hm != null && hm.isHiddenEverywhere()) continue;
-                }
-                X1HullmodArchiveMeta hmm = trouverHullmodMeta(arc.hullmodsMeta, hmId);
-                if (hmm == null) hmm = trouverHullmodMeta(arc.alterationsMeta, hmId);
-                String savedHmMod = (hmm != null) ? hmm.modOrigin : "";
-                String hmMod = ex ? X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD) : resoudreNomModItem(savedHmMod, hmId);
-                if (!ex && "Vanilla".equalsIgnoreCase(hmMod)) hmMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
-                String hmName = ex ? Global.getSettings().getHullModSpec(hmId).getDisplayName() : ((hmm != null && !hmm.displayName.isEmpty()) ? hmm.displayName : hmId);
-                boolean isAlt = X1RefitModDetector.estHullmodAlteration(hmId);
-                String cat = isAlt ? "ALT" : "HULLMOD";
-                String tag = isAlt ? "ALTERATION" : (sMods.contains(hmId) ? "S-MOD" : "HULLMOD");
-                boolean hmKnown = ex && estItemConnuJoueur(hmId, X1ModChecker.TYPE_HULLMOD);
-                ajouterElementModGroup(groups, hmMod, hmId, hmName, cat, tag, ex, hmKnown);
-            }
-        }
-
-        List orderedMods = new ArrayList(groups.values());
-        Collections.sort(orderedMods, new Comparator() {
-            public int compare(Object o1, Object o2) {
-                ModGroupBundle a = (ModGroupBundle) o1;
-                ModGroupBundle b = (ModGroupBundle) o2;
-                int ra = a.hasMissing ? 0 : (a.hasUnknown ? 1 : ("Vanilla".equalsIgnoreCase(a.modName) ? 3 : 2));
-                int rb = b.hasMissing ? 0 : (b.hasUnknown ? 1 : ("Vanilla".equalsIgnoreCase(b.modName) ? 3 : 2));
-                if (ra != rb) return ra - rb;
-                return a.modName.compareToIgnoreCase(b.modName);
-            }
-        });
-
-        for (int i = 0; i < orderedMods.size(); i++) {
-            ModGroupBundle g = (ModGroupBundle) orderedMods.get(i);
-            Color cHeader = g.hasMissing ? COL_MOD_ABSENT : (g.hasUnknown ? COL_MOD_INCONNU : COL_MOD_DISPO);
-            String summary = construireResumeModGroup(g);
-            String headerLine = "• " + g.modName + (!summary.isEmpty() ? ("  —  " + summary) : "");
-            tp.addPara(headerLine, cHeader, i == 0 ? 4f : 8f);
+}
+}
+private static class ModDetailEntry {
+String id = "";
+String displayName = "";
+String typeTag = "";
+boolean existsInGame = true;
+boolean knownByPlayer = true;
+}
+private static class ModGroupBundle {
+String modName = "";
+List entries = new ArrayList();
+Set seenKeys = new HashSet();
+int countHulls = 0;
+int countWeapons = 0;
+int countWings = 0;
+int countHullmods = 0;
+int countAlts = 0;
+int countSkills = 0;
+boolean hasMissing = false;
+boolean hasUnknown = false;
+}
+public static void afficherModlist(TooltipMakerAPI tp, X1StructureArchive arc, FleetMemberAPI member) {
+if (tp == null) return;
+ajouterTitreSectionAere(tp, X1Localisation.tr("BUILD  MODLIST  &  AVAILABILITY", "MODLIST  DU  BUILD  &  DISPONIBILITE"), Color.CYAN, 12f);
+ajouterLexiqueModlist(tp);
+java.util.LinkedHashMap groups = new java.util.LinkedHashMap();
+if (member != null && member.getVariant() != null) {
+ShipVariantAPI v = member.getVariant();
+ShipHullSpecAPI hs = v.getHullSpec();
+if (hs != null) {
+String hId = hs.getHullId();
+String hMod = X1ModChecker.getNomModOrigineParType(hId, X1ModChecker.TYPE_HULL);
+boolean hKnown = estItemConnuJoueur(hId, X1ModChecker.TYPE_HULL);
+ajouterElementModGroup(groups, hMod, hId, hs.getHullName(), "HULL", X1Localisation.tr("HULL", "COQUE"), true, hKnown);
+}
+for (String sId : v.getFittedWeaponSlots()) {
+String wId = v.getWeaponId(sId);
+if (wId == null || wId.isEmpty()) continue;
+String wMod = X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON);
+WeaponSpecAPI ws = Global.getSettings().getWeaponSpec(wId);
+String wName = ws != null ? ws.getWeaponName() : wId;
+boolean wKnown = estItemConnuJoueur(wId, X1ModChecker.TYPE_WEAPON);
+ajouterElementModGroup(groups, wMod, wId, wName, "WEAPON", X1Localisation.tr("WEAPON", "ARME"), true, wKnown);
+}
+if (v.getFittedWings() != null) {
+for (int i = 0; i < v.getFittedWings().size(); i++) {
+String fId = (String) v.getFittedWings().get(i);
+if (fId == null || fId.isEmpty()) continue;
+String fMod = X1ModChecker.getNomModOrigineParType(fId, X1ModChecker.TYPE_FIGHTER);
+FighterWingSpecAPI fs = Global.getSettings().getFighterWingSpec(fId);
+String fName = fs != null ? fs.getWingName() : fId;
+boolean fKnown = estItemConnuJoueur(fId, X1ModChecker.TYPE_FIGHTER);
+ajouterElementModGroup(groups, fMod, fId, fName, "WING", "WING", true, fKnown);
+}
+}
+Set sMods = v.getSMods() != null ? new HashSet(v.getSMods()) : new HashSet();
+for (String hmId : v.getHullMods()) {
+if (hmId == null || hmId.isEmpty()) continue;
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
+if (hm != null && hm.isHiddenEverywhere()) continue;
+String hmMod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
+String hmName = hm != null ? hm.getDisplayName() : hmId;
+boolean isAlt = X1RefitModDetector.estHullmodAlteration(hmId);
+String cat = isAlt ? "ALT" : "HULLMOD";
+String tag = isAlt ? "ALTERATION" : (sMods.contains(hmId) ? "S-MOD" : "HULLMOD");
+boolean hmKnown = estItemConnuJoueur(hmId, X1ModChecker.TYPE_HULLMOD);
+ajouterElementModGroup(groups, hmMod, hmId, hmName, cat, tag, true, hmKnown);
+}
+PersonAPI cap = member.getCaptain();
+if (cap != null && !cap.isDefault() && !cap.isPlayer() && cap.getStats() != null && cap.getStats().getSkillsCopy() != null) {
+for (int i = 0; i < cap.getStats().getSkillsCopy().size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) cap.getStats().getSkillsCopy().get(i);
+if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
+String skId = sl.getSkill().getId();
+String skMod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
+String tag = X1RefitSkillHelper.estSkillImplantOuAugment(skId) ? "IMPLANT" : "SKILL";
+ajouterElementModGroup(groups, skMod, skId, sl.getSkill().getName(), "SKILL", tag, true, true);
+}
+}
+} else if (arc != null) {
+boolean hEx = X1ModChecker.existeDansJeu(arc.hullId, X1ModChecker.TYPE_HULL);
+String hMod = resoudreNomModItem(arc.hullModOrigin, arc.hullId);
+String hName = !arc.hullName.isEmpty() ? arc.hullName : arc.hullId;
+boolean hKnown = hEx && estItemConnuJoueur(arc.hullId, X1ModChecker.TYPE_HULL);
+ajouterElementModGroup(groups, hMod, arc.hullId, hName, "HULL", X1Localisation.tr("HULL", "COQUE"), hEx, hKnown);
+Map wMetaById = new HashMap();
+if (arc.armesMeta != null) {
+for (int i = 0; i < arc.armesMeta.size(); i++) {
+X1ArmeArchiveMeta wm = (X1ArmeArchiveMeta) arc.armesMeta.get(i);
+if (wm != null && wm.weaponId != null) wMetaById.put(wm.weaponId, wm);
+}
+}
+if (arc.armes != null) {
+for (Object val : arc.armes.values()) {
+String wId = String.valueOf(val);
+boolean ex = X1ModChecker.existeDansJeu(wId, X1ModChecker.TYPE_WEAPON);
+X1ArmeArchiveMeta wm = (X1ArmeArchiveMeta) wMetaById.get(wId);
+String savedWMod = (wm != null) ? wm.modOrigin : "";
+String wMod = ex ? X1ModChecker.getNomModOrigineParType(wId, X1ModChecker.TYPE_WEAPON) : resoudreNomModItem(savedWMod, wId);
+if (!ex && "Vanilla".equalsIgnoreCase(wMod)) wMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
+String wName = ex ? Global.getSettings().getWeaponSpec(wId).getWeaponName() : ((wm != null && !wm.displayName.isEmpty()) ? wm.displayName : wId);
+boolean wKnown = ex && estItemConnuJoueur(wId, X1ModChecker.TYPE_WEAPON);
+ajouterElementModGroup(groups, wMod, wId, wName, "WEAPON", X1Localisation.tr("WEAPON", "ARME"), ex, wKnown);
+}
+}
+Map fMetaById = new HashMap();
+if (arc.wingsMeta != null) {
+for (int i = 0; i < arc.wingsMeta.size(); i++) {
+X1WingArchiveMeta fm = (X1WingArchiveMeta) arc.wingsMeta.get(i);
+if (fm != null && fm.wingId != null) fMetaById.put(fm.wingId, fm);
+}
+}
+if (arc.wings != null) {
+for (int i = 0; i < arc.wings.size(); i++) {
+String fId = String.valueOf(arc.wings.get(i));
+boolean ex = X1ModChecker.existeDansJeu(fId, X1ModChecker.TYPE_FIGHTER);
+X1WingArchiveMeta fm = (X1WingArchiveMeta) fMetaById.get(fId);
+String savedFMod = (fm != null) ? fm.modOrigin : "";
+String fMod = ex ? X1ModChecker.getNomModOrigineParType(fId, X1ModChecker.TYPE_FIGHTER) : resoudreNomModItem(savedFMod, fId);
+if (!ex && "Vanilla".equalsIgnoreCase(fMod)) fMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
+String fName = ex ? Global.getSettings().getFighterWingSpec(fId).getWingName() : ((fm != null && !fm.displayName.isEmpty()) ? fm.displayName : fId);
+boolean fKnown = ex && estItemConnuJoueur(fId, X1ModChecker.TYPE_FIGHTER);
+ajouterElementModGroup(groups, fMod, fId, fName, "WING", "WING", ex, fKnown);
+}
+}
+Set sMods = arc.smods != null ? new HashSet(arc.smods) : new HashSet();
+List allHm = new ArrayList();
+if (arc.smods != null) allHm.addAll(arc.smods);
+if (arc.permaMods != null) {
+for (int i = 0; i < arc.permaMods.size(); i++) {
+String m = String.valueOf(arc.permaMods.get(i));
+if (!allHm.contains(m)) allHm.add(m);
+}
+}
+if (arc.hullmods != null) {
+for (int i = 0; i < arc.hullmods.size(); i++) {
+String m = String.valueOf(arc.hullmods.get(i));
+if (!allHm.contains(m)) allHm.add(m);
+}
+}
+if (arc.alterations != null) {
+for (int i = 0; i < arc.alterations.size(); i++) {
+String m = String.valueOf(arc.alterations.get(i));
+if (!allHm.contains(m)) allHm.add(m);
+}
+}
+for (int i = 0; i < allHm.size(); i++) {
+String hmId = String.valueOf(allHm.get(i));
+boolean ex = X1ModChecker.existeDansJeu(hmId, X1ModChecker.TYPE_HULLMOD);
+if (ex) {
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
+if (hm != null && hm.isHiddenEverywhere()) continue;
+}
+X1HullmodArchiveMeta hmm = trouverHullmodMeta(arc.hullmodsMeta, hmId);
+if (hmm == null) hmm = trouverHullmodMeta(arc.alterationsMeta, hmId);
+String savedHmMod = (hmm != null) ? hmm.modOrigin : "";
+String hmMod = ex ? X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD) : resoudreNomModItem(savedHmMod, hmId);
+if (!ex && "Vanilla".equalsIgnoreCase(hmMod)) hmMod = X1Localisation.tr("Unknown External Mod", "Mod externe inconnu");
+String hmName = ex ? Global.getSettings().getHullModSpec(hmId).getDisplayName() : ((hmm != null && !hmm.displayName.isEmpty()) ? hmm.displayName : hmId);
+boolean isAlt = X1RefitModDetector.estHullmodAlteration(hmId);
+String cat = isAlt ? "ALT" : "HULLMOD";
+String tag = isAlt ? "ALTERATION" : (sMods.contains(hmId) ? "S-MOD" : "HULLMOD");
+boolean hmKnown = ex && estItemConnuJoueur(hmId, X1ModChecker.TYPE_HULLMOD);
+ajouterElementModGroup(groups, hmMod, hmId, hmName, cat, tag, ex, hmKnown);
+}
+}
+List orderedMods = new ArrayList(groups.values());
+Collections.sort(orderedMods, new Comparator() {
+public int compare(Object o1, Object o2) {
+ModGroupBundle a = (ModGroupBundle) o1;
+ModGroupBundle b = (ModGroupBundle) o2;
+int ra = a.hasMissing ? 0 : (a.hasUnknown ? 1 : ("Vanilla".equalsIgnoreCase(a.modName) ? 3 : 2));
+int rb = b.hasMissing ? 0 : (b.hasUnknown ? 1 : ("Vanilla".equalsIgnoreCase(b.modName) ? 3 : 2));
+if (ra != rb) return ra - rb;
+return a.modName.compareToIgnoreCase(b.modName);
+}
+});
+for (int i = 0; i < orderedMods.size(); i++) {
+ModGroupBundle g = (ModGroupBundle) orderedMods.get(i);
+Color cHeader = g.hasMissing ? COL_MOD_ABSENT : (g.hasUnknown ? COL_MOD_INCONNU : COL_MOD_DISPO);
+String summary = construireResumeModGroup(g);
+String headerLine = "• " + g.modName + (!summary.isEmpty() ? ("  —  " + summary) : "");
+tp.addPara(headerLine, cHeader, i == 0 ? 4f : 8f);
 tp.setParaFont(Fonts.DEFAULT_SMALL);
 for (int j = 0; j < g.entries.size(); j++) {
 ModDetailEntry e = (ModDetailEntry) g.entries.get(j);
@@ -1178,27 +1200,27 @@ tp.addPara("     -> " + e.displayName + " (" + e.typeTag + ")", cItem, 1f);
 tp.setParaFontDefault();
 }
 }
-    private static boolean estItemConnuJoueur(String itemId, int itemType) {
-        if (itemId == null || itemId.isEmpty()) return true;
-        try {
-            if (Global.getSector() == null || Global.getSector().getPlayerFaction() == null) return true;
-            if (X1ModChecker.TYPE_HULL == itemType) {
-                return Global.getSector().getPlayerFaction().knowsShip(itemId);
-            }
-            if (X1ModChecker.TYPE_WEAPON == itemType) {
-                return Global.getSector().getPlayerFaction().knowsWeapon(itemId);
-            }
-            if (X1ModChecker.TYPE_FIGHTER == itemType) {
-                return Global.getSector().getPlayerFaction().knowsFighter(itemId);
-            }
-            if (X1ModChecker.TYPE_HULLMOD == itemType) {
-                HullModSpecAPI hm = Global.getSettings().getHullModSpec(itemId);
-                if (hm != null && (hm.isAlwaysUnlocked() || hm.hasTag("dmod"))) return true;
-                return Global.getSector().getPlayerFaction().knowsHullMod(itemId);
-            }
-        } catch (Throwable ignored) {}
-        return true;
-    }
+private static boolean estItemConnuJoueur(String itemId, int itemType) {
+if (itemId == null || itemId.isEmpty()) return true;
+try {
+if (Global.getSector() == null || Global.getSector().getPlayerFaction() == null) return true;
+if (X1ModChecker.TYPE_HULL == itemType) {
+return Global.getSector().getPlayerFaction().knowsShip(itemId);
+}
+if (X1ModChecker.TYPE_WEAPON == itemType) {
+return Global.getSector().getPlayerFaction().knowsWeapon(itemId);
+}
+if (X1ModChecker.TYPE_FIGHTER == itemType) {
+return Global.getSector().getPlayerFaction().knowsFighter(itemId);
+}
+if (X1ModChecker.TYPE_HULLMOD == itemType) {
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(itemId);
+if (hm != null && (hm.isAlwaysUnlocked() || hm.hasTag("dmod"))) return true;
+return Global.getSector().getPlayerFaction().knowsHullMod(itemId);
+}
+} catch (Throwable ignored) {}
+return true;
+}
 private static void ajouterElementModGroup(java.util.LinkedHashMap groups, String modName, String id, String displayName, String cat, String typeTag, boolean exists, boolean known) {
 String keyMod = (modName != null && !modName.trim().isEmpty()) ? modName.trim() : "Vanilla";
 ModGroupBundle g = (ModGroupBundle) groups.get(keyMod);
@@ -1247,54 +1269,52 @@ return X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, null);
 public static String nettoyerDescriptionHullmod(HullModSpecAPI hm, HullSize hSize, FleetMemberAPI member) {
 return X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, member);
 }
-    public static String nettoyerDescriptionHullmod(HullModSpecAPI hm, HullSize hSize, String unusedTag) {
-        return X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, null);
-    }
-
-    public static String formaterLigneStatsArme(WeaponSpecAPI ws, com.fs.starfarer.api.combat.MutableShipStatsAPI stats) {
-        if (ws == null) return "";
-        int op = Math.round(ws.getOrdnancePointCost(null, stats));
-        int rng = Math.round(ws.getMaxRange());
-        float dps = ws.getDerivedStats() != null ? ws.getDerivedStats().getDps() : 0f;
-        float flux = ws.getDerivedStats() != null ? ws.getDerivedStats().getFluxPerSecond() : 0f;
-        String dmgStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
-        String tag = getTagDegats(dmgStr);
-        return op + " OP  |  " + tag + "  |  DPS: " + Math.round(dps) + "  |  "
-                + X1Localisation.tr("Range: ", "Portee : ") + rng + "  |  Flux: " + Math.round(flux) + "/s";
-    }
-
-    public static void ajouterFicheArmeAvecBadge(TooltipMakerAPI tp, String sprite, String ligne1, String ligne2, Color cTitre, Color cStats, String badgeText, Color badgeColor, String token) {
-        if (tp == null) return;
-        Color ct = (cTitre != null) ? cTitre : Color.WHITE;
-        Color cs = (cStats != null) ? cStats : Color.LIGHT_GRAY;
-        Color bc = (badgeColor != null) ? badgeColor : Color.CYAN;
-        if (X1RefitDetailHelper.prechargerTexture(sprite)) {
-            try {
-                float imgH = (ligne2 != null && !ligne2.trim().isEmpty()) ? 34f : 26f;
-                TooltipMakerAPI row = tp.beginImageWithText(sprite, imgH);
-                LabelAPI l1 = row.addPara(ligne1, ct, 0f);
-                if (l1 != null && badgeText != null && !badgeText.isEmpty() && ligne1.contains(badgeText)) {
-                    l1.setHighlight(new String[]{badgeText});
-                    l1.setHighlightColors(new Color[]{bc});
-                }
-                if (ligne2 != null && !ligne2.trim().isEmpty()) {
-                    row.setParaFont(Fonts.DEFAULT_SMALL);
-                    LabelAPI l2 = row.addPara(ligne2.trim(), Color.LIGHT_GRAY, 2f);
-                    if (l2 != null && token != null && !token.isEmpty() && ligne2.contains(token)) {
-                        l2.setHighlight(new String[]{token});
-                        l2.setHighlightColors(new Color[]{cs});
-                    }
-                    row.setParaFontDefault();
-                }
-                tp.addImageWithText(5f);
-                return;
-            } catch (Throwable ignored) {}
-        }
-        tp.addPara("• " + ligne1, ct, 3f);
-        if (ligne2 != null && !ligne2.trim().isEmpty()) {
-            tp.setParaFont(Fonts.DEFAULT_SMALL);
-            tp.addPara("   " + ligne2.trim(), Color.LIGHT_GRAY, 2f);
-            tp.setParaFontDefault();
-        }
-    }
+public static String nettoyerDescriptionHullmod(HullModSpecAPI hm, HullSize hSize, String unusedTag) {
+return X1RefitSkillHelper.extraireStatsHullmod(hm, hSize, null);
+}
+public static String formaterLigneStatsArme(WeaponSpecAPI ws, com.fs.starfarer.api.combat.MutableShipStatsAPI stats) {
+if (ws == null) return "";
+int op = Math.round(ws.getOrdnancePointCost(null, stats));
+int rng = Math.round(ws.getMaxRange());
+float dps = ws.getDerivedStats() != null ? ws.getDerivedStats().getDps() : 0f;
+float flux = ws.getDerivedStats() != null ? ws.getDerivedStats().getFluxPerSecond() : 0f;
+String dmgStr = (ws.getType() == WeaponType.MISSILE) ? "MISSILE" : (ws.getDamageType() != null ? ws.getDamageType().name() : "OTHER");
+String tag = getTagDegats(dmgStr);
+return op + " OP  |  " + tag + "  |  DPS: " + Math.round(dps) + "  |  "
++ X1Localisation.tr("Range: ", "Portee : ") + rng + "  |  Flux: " + Math.round(flux) + "/s";
+}
+public static void ajouterFicheArmeAvecBadge(TooltipMakerAPI tp, String sprite, String ligne1, String ligne2, Color cTitre, Color cStats, String badgeText, Color badgeColor, String token) {
+if (tp == null) return;
+Color ct = (cTitre != null) ? cTitre : Color.WHITE;
+Color cs = (cStats != null) ? cStats : Color.LIGHT_GRAY;
+Color bc = (badgeColor != null) ? badgeColor : Color.CYAN;
+if (X1RefitDetailHelper.prechargerTexture(sprite)) {
+try {
+float imgH = (ligne2 != null && !ligne2.trim().isEmpty()) ? 34f : 26f;
+TooltipMakerAPI row = tp.beginImageWithText(sprite, imgH);
+LabelAPI l1 = row.addPara(ligne1, ct, 0f);
+if (l1 != null && badgeText != null && !badgeText.isEmpty() && ligne1.contains(badgeText)) {
+l1.setHighlight(new String[]{badgeText});
+l1.setHighlightColors(new Color[]{bc});
+}
+if (ligne2 != null && !ligne2.trim().isEmpty()) {
+row.setParaFont(Fonts.DEFAULT_SMALL);
+LabelAPI l2 = row.addPara(ligne2.trim(), Color.LIGHT_GRAY, 2f);
+if (l2 != null && token != null && !token.isEmpty() && ligne2.contains(token)) {
+l2.setHighlight(new String[]{token});
+l2.setHighlightColors(new Color[]{cs});
+}
+row.setParaFontDefault();
+}
+tp.addImageWithText(5f);
+return;
+} catch (Throwable ignored) {}
+}
+tp.addPara("• " + ligne1, ct, 3f);
+if (ligne2 != null && !ligne2.trim().isEmpty()) {
+tp.setParaFont(Fonts.DEFAULT_SMALL);
+tp.addPara("   " + ligne2.trim(), Color.LIGHT_GRAY, 2f);
+tp.setParaFontDefault();
+}
+}
 }

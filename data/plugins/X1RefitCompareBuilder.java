@@ -500,8 +500,8 @@ mainPanel.addComponent(listContainer).inTL(x, y);
             }
         }
         if (prof.weaknesses != null && !prof.weaknesses.isEmpty()) {
-tp.addPara(X1Localisation.tr("  [-] WEAKNESSES & WATCHOUTS:", "  [-] FAIBLESSES & VIGILANCE :"), new Color(255, 120, 120), 6f);
-for (int i = 0; i < prof.weaknesses.size(); i++) {
+            tp.addPara(X1Localisation.tr("  [-] WEAKNESSES & WATCHOUTS:", "  [-] FAIBLESSES & VIGILANCE :"), new Color(255, 120, 120), 6f);
+            for (int i = 0; i < prof.weaknesses.size(); i++) {
 tp.addPara("     • " + (String) prof.weaknesses.get(i), new Color(255, 190, 190), 2f);
 }
 }
@@ -535,7 +535,8 @@ float startY = 60f;
 float bodyH = h - startY - 16f;
 float leftW = (w - 56f) * 0.44f;
 float rightW = (w - 56f) * 0.56f;
-float stripH = 118f;
+FleetSummary fs = isFleetArchive ? resumerArchiveFlotte(arcSlot) : resumerFlotteActiveFiltree(state);
+float stripH = (fs.count > 24) ? 205f : ((fs.count > 12) ? 162f : 118f);
 CustomUIPanelPlugin visPlugin = isFleetArchive
 ? (CustomUIPanelPlugin) new X1FleetArchiveCanvasPlugin(arcSlot)
 : (CustomUIPanelPlugin) new X1FleetCanvasPlugin(state, null);
@@ -550,7 +551,6 @@ analyserFlotteActiveDetailleeDansColonne(leftTp, state);
 }
 leftListContainer.addUIElement(leftTp).inTL(0f, 0f);
 mainPanel.addComponent(leftListContainer).inTL(20f, startY + stripH + 8f);
-FleetSummary fs = isFleetArchive ? resumerArchiveFlotte(arcSlot) : resumerFlotteActiveFiltree(state);
 CustomPanelAPI rightContainer = mainPanel.createCustomPanel(rightW, bodyH, null);
 TooltipMakerAPI rightTp = rightContainer.createUIElement(rightW, bodyH, true);
 if (isFleetArchive) {
@@ -688,7 +688,8 @@ boolean dstIsActive = "ACTIVE_FLEET".equals(state.rightTargetMode);
 FleetSummary dstSum = dstIsActive ? resumerFlotteActiveFiltree(state) : resumerArchiveFlotte(state.rightFleetArchiveSlot);
 float leftScrollY = startY + 34f;
 float leftScrollH = bodyH - 34f;
-float visH = 148f;
+int maxShips = Math.max(srcSum.count, dstSum.count);
+float visH = (maxShips > 24) ? 215f : ((maxShips > 12) ? 175f : 148f);
 if (srcSum.valid) {
 CustomUIPanelPlugin srcPlugin = srcIsArchive
 ? (CustomUIPanelPlugin) new X1FleetArchiveCanvasPlugin(state.leftFleetArchiveSlot)

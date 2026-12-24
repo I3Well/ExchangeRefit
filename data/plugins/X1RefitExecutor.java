@@ -2,6 +2,7 @@ package data.plugins;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.characters.MutableCharacterStatsAPI;
+import com.fs.starfarer.api.combat.ShipHullSpecAPI;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import java.awt.Toolkit;
@@ -49,57 +50,39 @@ public class X1RefitExecutor {
                     }
                 }
             }
+            try {
+                List allSpecs = Global.getSettings().getAllShipHullSpecs();
+                if (allSpecs != null) {
+                    for (int i = 0; i < allSpecs.size(); i++) {
+                        ShipHullSpecAPI hs = (ShipHullSpecAPI) allSpecs.get(i);
+                        if (hs != null && hs.getHullId() != null && !hs.getHullId().isEmpty()) {
+                            hullIdsToScan.add(hs.getHullId());
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
         }
 
         List hullList = new ArrayList(hullIdsToScan);
         for (int h = 0; h < hullList.size(); h++) {
             String hId = (String) hullList.get(h);
-            for (int s = 1; s <= 10; s++) {
+            for (int s = 1; s <= 13; s++) {
                 String fName = X1MecaniqueIO.assainirNomFichier(hId, s);
-                if (!seen.contains(fName) && Global.getSettings().fileExistsInCommon(fName)) {
-                    try {
-                        String raw = Global.getSettings().readTextFileFromCommon(fName);
-                        if (raw != null && !raw.trim().isEmpty()) {
-                            seen.add(fName);
-                            found.add(fName);
-                        }
-                    } catch (Throwable ignored) {}
+                ajouterSiArchiveValide(fName, seen, found);
+
+                String legacyCapSlot = fName.replace("_slot" + s + ".txt", "_Slot" + s + ".txt");
+                if (!legacyCapSlot.equals(fName)) {
+                    ajouterSiArchiveValide(legacyCapSlot, seen, found);
                 }
             }
         }
 
         for (int i = 0; i < 100; i++) {
-            String impName = "exchangerefit_import_" + i + ".txt";
-            if (!seen.contains(impName) && Global.getSettings().fileExistsInCommon(impName)) {
-                try {
-                    String raw = Global.getSettings().readTextFileFromCommon(impName);
-                    if (raw != null && !raw.trim().isEmpty()) {
-                        seen.add(impName);
-                        found.add(impName);
-                    }
-                } catch (Throwable ignored) {}
-            }
+            ajouterSiArchiveValide("exchangerefit_import_" + i + ".txt", seen, found);
         }
 
-        if (!prevLeft.isEmpty() && !seen.contains(prevLeft) && Global.getSettings().fileExistsInCommon(prevLeft)) {
-            try {
-                String raw = Global.getSettings().readTextFileFromCommon(prevLeft);
-                if (raw != null && !raw.trim().isEmpty()) {
-                    seen.add(prevLeft);
-                    found.add(prevLeft);
-                }
-            } catch (Throwable ignored) {}
-        }
-
-        if (!prevRight.isEmpty() && !seen.contains(prevRight) && Global.getSettings().fileExistsInCommon(prevRight)) {
-            try {
-                String raw = Global.getSettings().readTextFileFromCommon(prevRight);
-                if (raw != null && !raw.trim().isEmpty()) {
-                    seen.add(prevRight);
-                    found.add(prevRight);
-                }
-            } catch (Throwable ignored) {}
-        }
+        if (!prevLeft.isEmpty()) ajouterSiArchiveValide(prevLeft, seen, found);
+        if (!prevRight.isEmpty()) ajouterSiArchiveValide(prevRight, seen, found);
 
         state.archiveFiles = found;
         if (found.isEmpty()) {
@@ -111,6 +94,18 @@ public class X1RefitExecutor {
             int idxR = (!prevRight.isEmpty()) ? found.indexOf(prevRight) : -1;
             state.rightArchiveIndex = (idxR != -1) ? idxR : Math.max(0, Math.min(state.rightArchiveIndex, found.size() - 1));
         }
+    }
+
+    private static void ajouterSiArchiveValide(String fName, Set seen, List found) {
+        if (fName == null || fName.isEmpty() || seen.contains(fName)) return;
+        if (!Global.getSettings().fileExistsInCommon(fName)) return;
+        try {
+            String raw = Global.getSettings().readTextFileFromCommon(fName);
+            if (raw != null && !raw.trim().isEmpty()) {
+                seen.add(fName);
+                found.add(fName);
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static void executerValidation(X1RefitState state) {
@@ -211,12 +206,13 @@ public class X1RefitExecutor {
                 setStatus(state, X1Localisation.tr("SUCCESS: Build saved into Slot!", "SUCCES : Build enregistre dans le Slot !"), false);
             } else {
                 setStatus(state, X1Localisation.tr("ERR: Failed to save build.", "ERR : Echec sauvegarde build."), true);
-}
-return;
-}
-if (state.leftShip == null) {
-setStatus(state, X1Localisation.tr("ERR: No source ship.", "ERR : Aucun vaisseau source."), true);
-return;
+            }
+            return;
+        }
+
+        if (state.leftShip == null) {
+            setStatus(state, X1Localisation.tr("ERR: No source ship.", "ERR : Aucun vaisseau source."), true);
+            return;
 }
 String res = X1MecaniqueExport.executerExportationBruteAvecFiltres(state.leftShip, state.selectedSlot, customTag, state, null);
 if (res.startsWith("ERR:")) {

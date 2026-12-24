@@ -65,6 +65,9 @@ public class X1RefitBackdropPlugin implements CustomUIPanelPlugin {
         if ("BTN_OFFICER_SMART".equals(hov)) {
             return new Color(255, 215, 70);
         }
+        if ("BTN_FLEET_REINCLUDE".equals(hov)) {
+            return new Color(255, 220, 110);
+        }
         if ("BTN_CYBER_IMPLANTS".equals(hov)) {
             return state.filterImplants ? Color.GREEN : new Color(220, 120, 120);
         }
@@ -198,7 +201,7 @@ public class X1RefitBackdropPlugin implements CustomUIPanelPlugin {
                         float boxH = calculerHauteurEncadreFlottant(box);
                         float bx = pos.getX() + (pos.getWidth() * 0.5f) - (boxW * 0.5f);
                         float by = y + 48f;
-                        dessinerQuad(bx, by, boxW, boxH, new Color(10, 18, 32), 0.65f * alphaMult);
+dessinerQuad(bx, by, boxW, boxH, new Color(10, 18, 32), 0.65f * alphaMult);
 dessinerBordure(bx, by, boxW, boxH, borderCol, 0.90f * alphaMult);
 }
 }
@@ -471,6 +474,7 @@ if (estSurBouton(X1RefitWorkshopBuilder.btnGroupsFilterRef, mx, my)) return "BTN
 if (estSurBouton(X1RefitWorkshopBuilder.btnOfficerFilterRef, mx, my)) return "BTN_OFFICER_SMART";
 if (estSurBouton(X1RefitWorkshopBuilder.btnImplantsFilterRef, mx, my)) return "BTN_CYBER_IMPLANTS";
 if (estSurBouton(X1RefitWorkshopBuilder.btnAlterationsFilterRef, mx, my)) return "BTN_ALTERATIONS";
+if (estSurBouton(X1RefitWorkshopBuilder.btnFleetReincludeRef, mx, my)) return "BTN_FLEET_REINCLUDE";
 return "";
 }
 private boolean estSurBouton(ButtonAPI btn, float mx, float my) {

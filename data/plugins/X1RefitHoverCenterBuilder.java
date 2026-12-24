@@ -117,6 +117,9 @@ public class X1RefitHoverCenterBuilder {
         if ("BTN_OFFICER_SMART".equals(hov)) {
             return buildOfficerHover(state);
         }
+        if ("BTN_FLEET_REINCLUDE".equals(hov)) {
+            return buildFleetReincludeHover(state);
+        }
         if ("BTN_CYBER_IMPLANTS".equals(hov)) {
             return buildFilterHover(
                     X1Localisation.tr("CYBERNETIC IMPLANTS", "IMPLANTS CYBERNETIQUES"),
@@ -195,7 +198,7 @@ public class X1RefitHoverCenterBuilder {
             box.title = X1Localisation.tr("INCOMPATIBLE HULL", "COQUE INCOMPATIBLE");
             box.borderColor = new Color(255, 110, 110);
             String srcHull = "";
-            if ("FLEET".equals(state.leftSourceMode) && state.leftShip != null && state.leftShip.getHullSpec() != null) {
+if ("FLEET".equals(state.leftSourceMode) && state.leftShip != null && state.leftShip.getHullSpec() != null) {
 srcHull = state.leftShip.getHullSpec().getHullName();
 } else if ("ARCHIVE".equals(state.leftSourceMode) && !state.getSelectedArchiveFile().isEmpty()) {
 X1StructureArchive arc = state.getArchiveChargee(state.getSelectedArchiveFile());
@@ -221,6 +224,22 @@ if ("STRIP_SMODS".equals(state.pendingAction)) return buildStripHover(state, sta
 if ("DELETE".equals(state.pendingAction)) return buildDeleteHover(state);
 }
 return null;
+}
+private static HoverBoxData buildFleetReincludeHover(X1RefitState state) {
+HoverBoxData box = new HoverBoxData();
+box.title = X1Localisation.tr("RE-INCLUDE SHIP IN ARCHIVE", "REINCLURE DANS L'ARCHIVE");
+box.borderColor = new Color(255, 220, 110);
+int slot = "FLEET_ARCHIVE".equals(state.leftSourceMode) ? state.leftFleetArchiveSlot : state.rightFleetArchiveSlot;
+String shipName = (state.leftShip != null) ? state.leftShip.getShipName() : X1Localisation.tr("Selected ship", "Vaisseau selectionne");
+box.lines.add(new HoverLine(
+X1Localisation.trf("Updates only %s inside Fleet Archive #%d.", "Met a jour uniquement %s dans l'Archive Flotte #%d.", shipName, Integer.valueOf(slot)),
+Color.WHITE
+));
+box.lines.add(new HoverLine(
+X1Localisation.tr("Replaces its saved build without overwriting the rest of the fleet.", "Remplace son build enregistre sans ecraser le reste de la flotte."),
+Color.LIGHT_GRAY
+));
+return box;
 }
 private static HoverBoxData buildFilterHover(String title, boolean enabled, String desc) {
 HoverBoxData box = new HoverBoxData();

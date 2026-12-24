@@ -3,6 +3,7 @@ package data.plugins;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.ui.Alignment;
+import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.Fonts;
@@ -66,28 +67,23 @@ public class X1FleetManagerView {
 
         if (Global.getSector() == null || Global.getSector().getPlayerFleet() == null) return;
         List members = Global.getSector().getPlayerFleet().getFleetData().getMembersInPriorityOrder();
-        if (members == null) return;
+        if (members == null || members.isEmpty()) return;
 
-        float rowH = 26f;
-        int maxVisible = Math.max(1, (int) ((h - 36f) / rowH));
-        int limit = Math.min(members.size(), maxVisible);
-        float selW = w - 102f;
+        float listH = Math.max(80f, h - 34f);
+        TooltipMakerAPI listTp = mainPanel.createUIElement(w, listH, true);
+        float selW = w - 114f;
 
-        for (int i = 0; i < limit; i++) {
+        for (int i = 0; i < members.size(); i++) {
             FleetMemberAPI m = (FleetMemberAPI) members.get(i);
             if (m == null) continue;
             boolean isSel = (i == state.leftShipIndex);
             final X1RefitState.ShipDoctrineConfig cfg = state.getDoctrinePourVaisseau(m.getId());
             final String shipName = m.getShipName();
-            float rowY = y + 32f + (i * rowH);
 
-            TooltipMakerAPI tpShip = mainPanel.createUIElement(selW, 24f, false);
             String lbl = (isSel ? "> " : "") + shipName + " (" + m.getHullSpec().getHullName() + ")";
-            tpShip.addButton(lbl, "FLEET_SELECT_SHIP_" + i, isSel ? Color.WHITE : Color.LIGHT_GRAY,
-                    isSel ? new Color(25, 95, 140) : new Color(18, 28, 42), Alignment.LMID, CutStyle.C2_MENU, selW, 22f, 0f);
-            mainPanel.addUIElement(tpShip).inTL(x, rowY);
+            ButtonAPI shipBtn = listTp.addButton(lbl, "FLEET_SELECT_SHIP_" + i, isSel ? Color.WHITE : Color.LIGHT_GRAY,
+                    isSel ? new Color(25, 95, 140) : new Color(18, 28, 42), Alignment.LMID, CutStyle.C2_MENU, selW, 22f, i == 0 ? 2f : 4f);
 
-            TooltipMakerAPI tpPol = mainPanel.createUIElement(96f, 24f, false);
             String polLabel = X1Localisation.tr("INCLUDE", "INCLUS");
             Color polTxt = Color.GREEN;
             Color polBg = new Color(18, 52, 36);
@@ -100,8 +96,9 @@ public class X1FleetManagerView {
                 polTxt = Color.YELLOW;
                 polBg = new Color(52, 46, 18);
             }
-            tpPol.addButton(polLabel, "FLEET_LOCK_SHIP_" + m.getId(), polTxt, polBg, Alignment.MID, CutStyle.C2_MENU, 94f, 22f, 0f);
-            tpPol.addTooltipToPrevious(new TooltipMakerAPI.TooltipCreator() {
+            ButtonAPI polBtn = listTp.addButton(polLabel, "FLEET_LOCK_SHIP_" + m.getId(), polTxt, polBg, Alignment.MID, CutStyle.C2_MENU, 94f, 22f, 0f);
+            polBtn.getPosition().rightOfMid(shipBtn, 4f);
+            listTp.addTooltipToPrevious(new TooltipMakerAPI.TooltipCreator() {
                 public boolean isTooltipExpandable(Object param) { return false; }
                 public float getTooltipWidth(Object param) { return 370f; }
                 public void createTooltip(TooltipMakerAPI tip, boolean expanded, Object param) {
@@ -127,7 +124,7 @@ public class X1FleetManagerView {
 
                     LabelAPI lDon = tip.addPara(X1Localisation.tr(
                             "• [DONOR] (Yellow): Reserve pool only. Lends its weapons to other ships, but receives NO new weapons.",
-                            "• [DONNEUR] (Jaune) : Reserve uniquement. Prete ses armes aux autres vaisseaux, mais ne recoit AUCUNE nouvelle arme."
+                            "• [DONOR] (Jaune) : Reserve uniquement. Prete ses armes aux autres vaisseaux, mais ne recoit AUCUNE nouvelle arme."
                     ), isDonor ? Color.YELLOW : Color.LIGHT_GRAY, 4f);
                     lDon.setHighlight("[DONOR]", "[DONNEUR]");
                     lDon.setHighlightColors(Color.YELLOW);
@@ -143,8 +140,9 @@ public class X1FleetManagerView {
                     tip.setParaFontDefault();
                 }
             }, TooltipMakerAPI.TooltipLocation.RIGHT);
-            mainPanel.addUIElement(tpPol).inTL(x + selW + 4f, rowY);
         }
+
+        mainPanel.addUIElement(listTp).inTL(x, y + 32f);
     }
 
     private static void construireColonneDoctrineVaisseauSelectionne(CustomPanelAPI mainPanel, X1RefitState state, float x, float y, float w, float h) {
@@ -158,8 +156,8 @@ public class X1FleetManagerView {
         if (m == null) {
             tp.addPara(X1Localisation.tr("Select a ship on the left.", "Selectionnez un vaisseau a gauche."), Color.GRAY, 10f);
         } else {
-X1RefitState.ShipDoctrineConfig cfg = state.getDoctrinePourVaisseau(m.getId());
-X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, m.getShipName() + " (" + m.getHullSpec().getHullName() + ")", Color.CYAN, 6f);
+            X1RefitState.ShipDoctrineConfig cfg = state.getDoctrinePourVaisseau(m.getId());
+            X1RefitWorkshopBuilder.ajouterSousTitreTransparent(tp, m.getShipName() + " (" + m.getHullSpec().getHullName() + ")", Color.CYAN, 6f);
 tp.setParaFont(Fonts.DEFAULT_SMALL);
 tp.addPara(X1Localisation.tr("  • Assigned Posture / Role: ", "  • Posture / Role Assigne : ") + cfg.posture + " / " + cfg.role, Color.YELLOW, 4f);
 tp.setParaFontDefault();

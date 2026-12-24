@@ -27,6 +27,7 @@ public class X1RefitWorkshopBuilder {
     public static ButtonAPI btnDowngradeSModRef = null;
     public static ButtonAPI btnPickTargetHintRef = null;
     public static ButtonAPI btnIncompatibleHullRef = null;
+    public static ButtonAPI btnFleetReincludeRef = null;
 
     public static void construireAtelierPrincipal(CustomPanelAPI mainPanel, X1RefitState state, float w, float h) {
         if (mainPanel == null || state == null) return;
@@ -53,6 +54,7 @@ public class X1RefitWorkshopBuilder {
         btnDowngradeSModRef = null;
         btnPickTargetHintRef = null;
         btnIncompatibleHullRef = null;
+        btnFleetReincludeRef = null;
 
         TooltipMakerAPI langTp = centerPanel.createUIElement(116f, 34f, false);
         langTp.addButton(
@@ -196,10 +198,9 @@ public class X1RefitWorkshopBuilder {
                     colTp.addPara(hl.text, hl.color, 2f);
                 }
                 colTp.setParaFontDefault();
-                targetPanel.addUIElement(colTp).inTL(cx + 4f, bodyY + 4f);
-            }
-
-            if (footerH != 0f) {
+targetPanel.addUIElement(colTp).inTL(cx + 4f, bodyY + 4f);
+}
+if (footerH != 0f) {
 float footerY = previewY + totalH - footerH - 6f;
 TooltipMakerAPI footTp = targetPanel.createUIElement(innerW - 8f, footerH - 4f, false);
 footTp.setParaFont(Fonts.DEFAULT_SMALL);
@@ -352,150 +353,138 @@ ajouterApercuVisuelFlotteActive(mainPanel, state, x, previewY, w, previewH);
 }
 ajouterLabelsRangeeLED(mainPanel, x, frameH - 30f, w);
 }
-    private static void construireColonneDroite(CustomPanelAPI mainPanel, X1RefitState state, float x, float w, float frameH) {
-        TooltipMakerAPI headTp = mainPanel.createUIElement(w, 36f, false);
-        ajouterTitreTransparent(headTp, X1Localisation.tr("TARGET", "CIBLE"), Color.YELLOW, 0f);
-        mainPanel.addUIElement(headTp).inTL(x, 8f);
-
-        boolean isFleetMode = "FLEET".equals(state.workshopEntityMode);
-        if (!isFleetMode) {
-            boolean isRightShip = "FLEET".equals(state.rightTargetMode);
-            String targetLabel = isRightShip && state.targetShip != null
-                    ? (X1Localisation.tr("Ship  :  ", "Vaisseau  :  ") + getNomVaisseauIndex(state.targetShipIndex))
-                    : X1Localisation.tr("Ship  :  Select", "Vaisseau  :  Selectionner");
-            ajouterSelecteurFleches(mainPanel, x, 46f, w, targetLabel, "RIGHT_FLEET_PREV", "RIGHT_FLEET_USE", "RIGHT_FLEET_NEXT", isRightShip);
-
-            boolean isRightArc = "ARCHIVE".equals(state.rightTargetMode);
-            String rightArcLabel = isRightArc
-                    ? (X1Localisation.tr("Ship  Archive  :  ", "Archive  Vaisseau  :  ") + getNomArchiveIndex(state, state.rightArchiveIndex))
-                    : X1Localisation.tr("Ship  Archive  :  Select", "Archive  Vaisseau  :  Selectionner");
-            ajouterSelecteurFleches(mainPanel, x, 74f, w, rightArcLabel, "RIGHT_ARC_PREV", "RIGHT_ARC_USE", "RIGHT_ARC_NEXT", isRightArc);
-
-            boolean isRightSlot = "SLOT".equals(state.rightTargetMode);
-            String slotLabel = getLibelleSlotVaisseauCible(state, state.selectedSlot);
-            ajouterSelecteurFleches(mainPanel, x, 102f, w, slotLabel, "SLOT_PREV", "SLOT_USE", "SLOT_NEXT", isRightSlot);
-        } else {
-            boolean isRightActiveFleet = "ACTIVE_FLEET".equals(state.rightTargetMode);
-            TooltipMakerAPI flActTp = mainPanel.createUIElement(w, 24f, false);
-            flActTp.addButton(X1Localisation.trf("Target  :  Current  Fleet  (%d  ships)", "Cible  :  Flotte  Actuelle  (%d  vaisseaux)", Integer.valueOf(getPlayerFleetCount())), "RIGHT_FLEET_ACTIVE_USE",
-                    isRightActiveFleet ? Color.WHITE : Color.LIGHT_GRAY,
-                    isRightActiveFleet ? new Color(25, 95, 140) : new Color(16, 26, 40),
-                    Alignment.MID, CutStyle.C2_MENU, w, 22f, 0f);
-            mainPanel.addUIElement(flActTp).inTL(x, 46f);
-
-            boolean isRightFleetSlot = "FLEET_SLOT".equals(state.rightTargetMode);
-            String flSlotLabel = getLibelleSlotFlotte(state.rightFleetArchiveSlot);
-            ajouterSelecteurFleches(mainPanel, x, 74f, w, flSlotLabel, "RIGHT_FLEET_SLOT_PREV", "RIGHT_FLEET_SLOT_USE", "RIGHT_FLEET_SLOT_NEXT", isRightFleetSlot);
-
-            boolean isRightFleetFree = "FLEET_FREE_SLOT".equals(state.rightTargetMode);
-            int identSlot = X1FleetArchiveIO.trouverArchiveFlotteIdentique(state);
-            String freeBtnLabel = (identSlot > 0)
-                    ? X1Localisation.trf("Free  slot  (Identical  archive  :  #%d)", "Slot  libre  (Archive  identique  :  #%d)", Integer.valueOf(identSlot))
-                    : X1Localisation.tr("Free  slot  to  archive", "Slot  libre  pour  archiver");
-            TooltipMakerAPI flFreeTp = mainPanel.createUIElement(w, 24f, false);
-            flFreeTp.addButton(freeBtnLabel, "RIGHT_FLEET_FREE_USE",
-                    isRightFleetFree ? Color.WHITE : Color.LIGHT_GRAY,
-                    isRightFleetFree ? (identSlot > 0 ? new Color(36, 76, 118) : new Color(25, 95, 140)) : new Color(16, 26, 40),
-                    Alignment.MID, CutStyle.C2_MENU, w, 22f, 0f);
-            mainPanel.addUIElement(flFreeTp).inTL(x, 102f);
-        }
-
-        boolean showTagBar = doitAfficherBarreTag(state);
-        if (showTagBar) {
-            ajouterBarreIntituleArchive(mainPanel, state, x, 136f, w);
-        }
-
-        float previewY = 136f + (showTagBar ? 28f : 0f);
-        float previewH = Math.max(224f, frameH - previewY - 124f);
-        if (!doitMasquerApercuDroite(state)) {
-            afficherZoneApercuDroite(mainPanel, state, x, previewY, w, previewH);
-        }
-
-        if (!state.pendingAction.isEmpty()) {
-            boolean showOfficerCheck = "PASTE".equals(state.pendingAction)
-                    && "FLEET".equals(state.leftSourceMode)
-                    && "FLEET".equals(state.rightTargetMode)
-                    && state.leftShip != null
-                    && state.targetShip != null
-                    && !state.leftShip.getId().equals(state.targetShip.getId())
-                    && state.filterOfficer;
-            if (showOfficerCheck) {
-                X1RefitSkillHelper.OfficerTransferCheck chk =
-                        X1RefitSkillHelper.evaluerTransferabiliteOfficier(state.leftShip, state.targetShip);
-                TooltipMakerAPI chkTp = mainPanel.createUIElement(w, 22f, false);
-                chkTp.setParaFont(Fonts.DEFAULT_SMALL);
-                LabelAPI cLbl = chkTp.addPara(chk.reason, chk.canTransfer ? new Color(130, 245, 185) : new Color(255, 165, 95), 0f);
-                cLbl.setAlignment(Alignment.MID);
-                chkTp.setParaFontDefault();
-                mainPanel.addUIElement(chkTp).inTL(x, frameH - 88f);
-            }
-            float cancelW = Math.min(130f, w * 0.34f);
-            float valW = w - cancelW - 6f;
-            TooltipMakerAPI valTp = mainPanel.createUIElement(valW, 34f, false);
-            state.btnValidateRef = valTp.addButton(getLibelleConfirmation(state), "BTN_VALIDATE", new Color(25, 165, 75), new Color(15, 95, 45), Alignment.MID, CutStyle.C2_MENU, valW, 28f, 0f);
-            mainPanel.addUIElement(valTp).inTL(x, frameH - 66f);
-
-            TooltipMakerAPI canTp = mainPanel.createUIElement(cancelW, 34f, false);
-            canTp.addButton(X1Localisation.tr("CANCEL", "ANNULER"), "BTN_CANCEL_ACTION", new Color(255, 135, 135), new Color(62, 22, 26), Alignment.MID, CutStyle.C2_MENU, cancelW, 28f, 0f);
-            mainPanel.addUIElement(canTp).inTL(x + valW + 6f, frameH - 66f);
-        }
-
-        ajouterLabelsRangeeLED(mainPanel, x, frameH - 30f, w);
-    }
-
-    private static void afficherApercuSlotLibreFlotte(CustomPanelAPI mainPanel, X1RefitState state, float x, float y, float w) {
-        int identSlot = X1FleetArchiveIO.trouverArchiveFlotteIdentique(state);
-        TooltipMakerAPI emptyTp = mainPanel.createUIElement(w, 150f, false);
-        if (identSlot > 0) {
-            ajouterSousTitreTransparent(emptyTp, X1Localisation.trf("IDENTICAL  ARCHIVE  :  #%d", "ARCHIVE  IDENTIQUE  :  #%d", Integer.valueOf(identSlot)), new Color(120, 225, 255), 4f);
-            emptyTp.addPara(
-                    X1Localisation.trf("An exact archive of this source fleet already exists on Fleet Archive #%d.", "Une archive exacte de cette flotte source est deja enregistree sur Archive Flotte #%d.", Integer.valueOf(identSlot)),
-                    Color.LIGHT_GRAY, 4f
-            ).setAlignment(Alignment.MID);
-            emptyTp.addPara(
-                    X1Localisation.tr("You can still save a new copy in a free slot.", "Vous pouvez tout de meme enregistrer une nouvelle copie sur un slot libre."),
-                    new Color(130, 245, 185), 6f
-            ).setAlignment(Alignment.MID);
-        } else {
-            ajouterSousTitreTransparent(emptyTp, X1Localisation.tr("FREE  SLOT  TO  ARCHIVE", "SLOT  LIBRE  POUR  ARCHIVER"), Color.GREEN, 4f);
-            emptyTp.addPara(
-                    X1Localisation.tr("Ready to record the source fleet into a free slot.", "Pret pour enregistrer la flotte source dans un slot libre."),
-                    Color.LIGHT_GRAY, 4f
-            ).setAlignment(Alignment.MID);
-        }
-        mainPanel.addUIElement(emptyTp).inTL(x, y + 60f);
-    }
-
-    private static String getLibelleConfirmation(X1RefitState state) {
-        if ("COPY".equals(state.pendingAction)) {
-            boolean overwrite = isCibleVaisseauOccupee(state);
-            return overwrite
-                    ? X1Localisation.tr("CONFIRM  :  OVERWRITE", "VALIDER  :  ECRASER")
-                    : X1Localisation.tr("CONFIRM  :  SAVE  BUILD", "VALIDER  :  ENREGISTRER");
-        }
-        if ("PASTE".equals(state.pendingAction)) {
-            String dst = (state.targetShip != null) ? state.targetShip.getShipName() : X1Localisation.tr("Target", "Cible");
-            return X1Localisation.tr("CONFIRM  :  APPLY  TO  ", "VALIDER  :  APPLIQUER  SUR  ") + dst;
-        }
-        if ("STRIP_SMODS".equals(state.pendingAction)) {
-            String srcName = (state.leftShip != null) ? ("  (" + state.leftShip.getShipName() + ")") : "";
-            return state.stripWipeTotal
-                    ? X1Localisation.tr("CONFIRM  :  RECYCLE  S-MODS", "VALIDER  :  RECYCLER  S-MODS") + srcName
-                    : X1Localisation.tr("CONFIRM  :  DOWNGRADE  S-MODS", "VALIDER  :  DECLASSER  S-MODS") + srcName;
-        }
-        if ("FLEET_SAVE".equals(state.pendingAction)) {
-            boolean overwrite = "FLEET_SLOT".equals(state.rightTargetMode) && X1FleetArchiveIO.estSlotFlotteOccupe(state.rightFleetArchiveSlot);
-            return overwrite
-                    ? X1Localisation.tr("CONFIRM  :  OVERWRITE  FLEET", "VALIDER  :  ECRASER  FLOTTE")
-                    : X1Localisation.tr("CONFIRM  :  SAVE  FLEET", "VALIDER  :  ENREGISTRER  FLOTTE");
-        }
-        if ("FLEET_DUPLICATE".equals(state.pendingAction)) {
-            boolean overwrite = "FLEET_SLOT".equals(state.rightTargetMode) && X1FleetArchiveIO.estSlotFlotteOccupe(state.rightFleetArchiveSlot);
-            return overwrite
-                    ? X1Localisation.tr("CONFIRM  :  OVERWRITE  FLEET", "VALIDER  :  ECRASER  FLOTTE")
-                    : X1Localisation.tr("CONFIRM  :  DUPLICATE  FLEET", "VALIDER  :  DUPLIQUER  FLOTTE");
-        }
-        if ("FLEET_RESTORE".equals(state.pendingAction)) {
+private static void construireColonneDroite(CustomPanelAPI mainPanel, X1RefitState state, float x, float w, float frameH) {
+TooltipMakerAPI headTp = mainPanel.createUIElement(w, 36f, false);
+ajouterTitreTransparent(headTp, X1Localisation.tr("TARGET", "CIBLE"), Color.YELLOW, 0f);
+mainPanel.addUIElement(headTp).inTL(x, 8f);
+boolean isFleetMode = "FLEET".equals(state.workshopEntityMode);
+if (!isFleetMode) {
+boolean isRightShip = "FLEET".equals(state.rightTargetMode);
+String targetLabel = isRightShip && state.targetShip != null
+? (X1Localisation.tr("Ship  :  ", "Vaisseau  :  ") + getNomVaisseauIndex(state.targetShipIndex))
+: X1Localisation.tr("Ship  :  Select", "Vaisseau  :  Selectionner");
+ajouterSelecteurFleches(mainPanel, x, 46f, w, targetLabel, "RIGHT_FLEET_PREV", "RIGHT_FLEET_USE", "RIGHT_FLEET_NEXT", isRightShip);
+boolean isRightArc = "ARCHIVE".equals(state.rightTargetMode);
+String rightArcLabel = isRightArc
+? (X1Localisation.tr("Ship  Archive  :  ", "Archive  Vaisseau  :  ") + getNomArchiveIndex(state, state.rightArchiveIndex))
+: X1Localisation.tr("Ship  Archive  :  Select", "Archive  Vaisseau  :  Selectionner");
+ajouterSelecteurFleches(mainPanel, x, 74f, w, rightArcLabel, "RIGHT_ARC_PREV", "RIGHT_ARC_USE", "RIGHT_ARC_NEXT", isRightArc);
+boolean isRightSlot = "SLOT".equals(state.rightTargetMode);
+String slotLabel = getLibelleSlotVaisseauCible(state, state.selectedSlot);
+ajouterSelecteurFleches(mainPanel, x, 102f, w, slotLabel, "SLOT_PREV", "SLOT_USE", "SLOT_NEXT", isRightSlot);
+} else {
+boolean isRightActiveFleet = "ACTIVE_FLEET".equals(state.rightTargetMode);
+TooltipMakerAPI flActTp = mainPanel.createUIElement(w, 24f, false);
+flActTp.addButton(X1Localisation.trf("Target  :  Current  Fleet  (%d  ships)", "Cible  :  Flotte  Actuelle  (%d  vaisseaux)", Integer.valueOf(getPlayerFleetCount())), "RIGHT_FLEET_ACTIVE_USE",
+isRightActiveFleet ? Color.WHITE : Color.LIGHT_GRAY,
+isRightActiveFleet ? new Color(25, 95, 140) : new Color(16, 26, 40),
+Alignment.MID, CutStyle.C2_MENU, w, 22f, 0f);
+mainPanel.addUIElement(flActTp).inTL(x, 46f);
+boolean isRightFleetSlot = "FLEET_SLOT".equals(state.rightTargetMode);
+String flSlotLabel = getLibelleSlotFlotte(state.rightFleetArchiveSlot);
+ajouterSelecteurFleches(mainPanel, x, 74f, w, flSlotLabel, "RIGHT_FLEET_SLOT_PREV", "RIGHT_FLEET_SLOT_USE", "RIGHT_FLEET_SLOT_NEXT", isRightFleetSlot);
+boolean isRightFleetFree = "FLEET_FREE_SLOT".equals(state.rightTargetMode);
+int identSlot = X1FleetArchiveIO.trouverArchiveFlotteIdentique(state);
+String freeBtnLabel = (identSlot > 0)
+? X1Localisation.trf("Free  slot  (Identical  archive  :  #%d)", "Slot  libre  (Archive  identique  :  #%d)", Integer.valueOf(identSlot))
+: X1Localisation.tr("Free  slot  to  archive", "Slot  libre  pour  archiver");
+TooltipMakerAPI flFreeTp = mainPanel.createUIElement(w, 24f, false);
+flFreeTp.addButton(freeBtnLabel, "RIGHT_FLEET_FREE_USE",
+isRightFleetFree ? Color.WHITE : Color.LIGHT_GRAY,
+isRightFleetFree ? (identSlot > 0 ? new Color(36, 76, 118) : new Color(25, 95, 140)) : new Color(16, 26, 40),
+Alignment.MID, CutStyle.C2_MENU, w, 22f, 0f);
+mainPanel.addUIElement(flFreeTp).inTL(x, 102f);
+}
+boolean showTagBar = doitAfficherBarreTag(state);
+if (showTagBar) {
+ajouterBarreIntituleArchive(mainPanel, state, x, 136f, w);
+}
+float previewY = 136f + (showTagBar ? 28f : 0f);
+float previewH = Math.max(224f, frameH - previewY - 124f);
+if (!doitMasquerApercuDroite(state)) {
+afficherZoneApercuDroite(mainPanel, state, x, previewY, w, previewH);
+}
+if (!state.pendingAction.isEmpty()) {
+boolean showOfficerCheck = "PASTE".equals(state.pendingAction)
+&& "FLEET".equals(state.leftSourceMode)
+&& "FLEET".equals(state.rightTargetMode)
+&& state.leftShip != null
+&& state.targetShip != null
+&& !state.leftShip.getId().equals(state.targetShip.getId())
+&& state.filterOfficer;
+if (showOfficerCheck) {
+X1RefitSkillHelper.OfficerTransferCheck chk =
+X1RefitSkillHelper.evaluerTransferabiliteOfficier(state.leftShip, state.targetShip);
+TooltipMakerAPI chkTp = mainPanel.createUIElement(w, 22f, false);
+chkTp.setParaFont(Fonts.DEFAULT_SMALL);
+LabelAPI cLbl = chkTp.addPara(chk.reason, chk.canTransfer ? new Color(130, 245, 185) : new Color(255, 165, 95), 0f);
+cLbl.setAlignment(Alignment.MID);
+chkTp.setParaFontDefault();
+mainPanel.addUIElement(chkTp).inTL(x, frameH - 88f);
+}
+float cancelW = Math.min(130f, w * 0.34f);
+float valW = w - cancelW - 6f;
+TooltipMakerAPI valTp = mainPanel.createUIElement(valW, 34f, false);
+state.btnValidateRef = valTp.addButton(getLibelleConfirmation(state), "BTN_VALIDATE", new Color(25, 165, 75), new Color(15, 95, 45), Alignment.MID, CutStyle.C2_MENU, valW, 28f, 0f);
+mainPanel.addUIElement(valTp).inTL(x, frameH - 66f);
+TooltipMakerAPI canTp = mainPanel.createUIElement(cancelW, 34f, false);
+canTp.addButton(X1Localisation.tr("CANCEL", "ANNULER"), "BTN_CANCEL_ACTION", new Color(255, 135, 135), new Color(62, 22, 26), Alignment.MID, CutStyle.C2_MENU, cancelW, 28f, 0f);
+mainPanel.addUIElement(canTp).inTL(x + valW + 6f, frameH - 66f);
+}
+ajouterLabelsRangeeLED(mainPanel, x, frameH - 30f, w);
+}
+private static void afficherApercuSlotLibreFlotte(CustomPanelAPI mainPanel, X1RefitState state, float x, float y, float w) {
+int identSlot = X1FleetArchiveIO.trouverArchiveFlotteIdentique(state);
+TooltipMakerAPI emptyTp = mainPanel.createUIElement(w, 150f, false);
+if (identSlot > 0) {
+ajouterSousTitreTransparent(emptyTp, X1Localisation.trf("IDENTICAL  ARCHIVE  :  #%d", "ARCHIVE  IDENTIQUE  :  #%d", Integer.valueOf(identSlot)), new Color(120, 225, 255), 4f);
+emptyTp.addPara(
+X1Localisation.trf("An exact archive of this source fleet already exists on Fleet Archive #%d.", "Une archive exacte de cette flotte source est deja enregistree sur Archive Flotte #%d.", Integer.valueOf(identSlot)),
+Color.LIGHT_GRAY, 4f
+).setAlignment(Alignment.MID);
+emptyTp.addPara(
+X1Localisation.tr("You can still save a new copy in a free slot.", "Vous pouvez tout de meme enregistrer une nouvelle copie sur un slot libre."),
+new Color(130, 245, 185), 6f
+).setAlignment(Alignment.MID);
+} else {
+ajouterSousTitreTransparent(emptyTp, X1Localisation.tr("FREE  SLOT  TO  ARCHIVE", "SLOT  LIBRE  POUR  ARCHIVER"), Color.GREEN, 4f);
+emptyTp.addPara(
+X1Localisation.tr("Ready to record the source fleet into a free slot.", "Pret pour enregistrer la flotte source dans un slot libre."),
+Color.LIGHT_GRAY, 4f
+).setAlignment(Alignment.MID);
+}
+mainPanel.addUIElement(emptyTp).inTL(x, y + 60f);
+}
+private static String getLibelleConfirmation(X1RefitState state) {
+if ("COPY".equals(state.pendingAction)) {
+boolean overwrite = isCibleVaisseauOccupee(state);
+return overwrite
+? X1Localisation.tr("CONFIRM  :  OVERWRITE", "VALIDER  :  ECRASER")
+: X1Localisation.tr("CONFIRM  :  SAVE  BUILD", "VALIDER  :  ENREGISTRER");
+}
+if ("PASTE".equals(state.pendingAction)) {
+String dst = (state.targetShip != null) ? state.targetShip.getShipName() : X1Localisation.tr("Target", "Cible");
+return X1Localisation.tr("CONFIRM  :  APPLY  TO  ", "VALIDER  :  APPLIQUER  SUR  ") + dst;
+}
+if ("STRIP_SMODS".equals(state.pendingAction)) {
+String srcName = (state.leftShip != null) ? ("  (" + state.leftShip.getShipName() + ")") : "";
+return state.stripWipeTotal
+? X1Localisation.tr("CONFIRM  :  RECYCLE  S-MODS", "VALIDER  :  RECYCLER  S-MODS") + srcName
+: X1Localisation.tr("CONFIRM  :  DOWNGRADE  S-MODS", "VALIDER  :  DECLASSER  S-MODS") + srcName;
+}
+if ("FLEET_SAVE".equals(state.pendingAction)) {
+boolean overwrite = "FLEET_SLOT".equals(state.rightTargetMode) && X1FleetArchiveIO.estSlotFlotteOccupe(state.rightFleetArchiveSlot);
+return overwrite
+? X1Localisation.tr("CONFIRM  :  OVERWRITE  FLEET", "VALIDER  :  ECRASER  FLOTTE")
+: X1Localisation.tr("CONFIRM  :  SAVE  FLEET", "VALIDER  :  ENREGISTRER  FLOTTE");
+}
+if ("FLEET_DUPLICATE".equals(state.pendingAction)) {
+boolean overwrite = "FLEET_SLOT".equals(state.rightTargetMode) && X1FleetArchiveIO.estSlotFlotteOccupe(state.rightFleetArchiveSlot);
+return overwrite
+? X1Localisation.tr("CONFIRM  :  OVERWRITE  FLEET", "VALIDER  :  ECRASER  FLOTTE")
+: X1Localisation.tr("CONFIRM  :  DUPLICATE  FLEET", "VALIDER  :  DUPLIQUER  FLOTTE");
+}
+if ("FLEET_RESTORE".equals(state.pendingAction)) {
 return X1Localisation.trf("CONFIRM  :  RESTORE  FLEET  #%d", "VALIDER  :  RESTAURER  FLOTTE  #%d", Integer.valueOf(state.selectedFleetSlot));
 }
 return X1Localisation.tr("CONFIRM  (", "VALIDER  (") + state.pendingAction + ")";
@@ -616,11 +605,122 @@ metaTp.addPara("Cycle : " + arc.cycle + X1Localisation.tr(" | Officer: ", " | Of
 metaTp.addPara(X1Localisation.tr("File: saves/common/", "Fichier : saves/common/") + slotFile, new Color(130, 195, 225), 2f);
 mainPanel.addUIElement(metaTp).inTL(x, y + h + 6f);
 } else {
-TooltipMakerAPI emptyTp = mainPanel.createUIElement(w, 125f, false);
+List existingSlots = listerArchivesExistantesCoque(state, hullId);
+float boxH = Math.min(h - 20f, 110f + (existingSlots.size() * 20f));
+TooltipMakerAPI emptyTp = mainPanel.createUIElement(w, boxH, false);
 ajouterSousTitreTransparent(emptyTp, X1Localisation.tr("FREE  SLOT  TO  ARCHIVE", "SLOT  LIBRE  POUR  ARCHIVER"), Color.GREEN, 4f);
 emptyTp.addPara(X1Localisation.tr("Ready to record the source configuration.", "Pret pour enregistrer la configuration source."), Color.LIGHT_GRAY, 4f).setAlignment(Alignment.MID);
-mainPanel.addUIElement(emptyTp).inTL(x, y + 60f);
+if (!hullId.isEmpty()) {
+emptyTp.addSpacer(12f);
+if (!existingSlots.isEmpty()) {
+emptyTp.addPara(
+X1Localisation.trf("Existing archive(s) for this hull (%d):", "Archive(s) existante(s) pour ce vaisseau (%d) :", Integer.valueOf(existingSlots.size())),
+Color.YELLOW, 4f
+).setAlignment(Alignment.MID);
+String identTag = X1Localisation.tr("[IDENTICAL]", "[IDENTIQUE]");
+for (int i = 0; i < existingSlots.size(); i++) {
+String lineTxt = "• " + String.valueOf(existingSlots.get(i));
+boolean isSame = lineTxt.contains(identTag);
+LabelAPI itemLbl = emptyTp.addPara(lineTxt, isSame ? new Color(130, 245, 185) : new Color(255, 220, 110), 3f);
+itemLbl.setAlignment(Alignment.MID);
+if (isSame) {
+itemLbl.setHighlight(identTag);
+itemLbl.setHighlightColors(Color.GREEN);
 }
+}
+} else {
+emptyTp.addPara(
+X1Localisation.tr("No existing archive for this hull.", "Aucune archive existante pour ce vaisseau."),
+Color.GRAY, 4f
+).setAlignment(Alignment.MID);
+}
+}
+mainPanel.addUIElement(emptyTp).inTL(x, y + 40f);
+}
+}
+private static List listerArchivesExistantesCoque(X1RefitState state, String hullId) {
+List found = new java.util.ArrayList();
+if (state == null || hullId == null || hullId.isEmpty()) return found;
+for (int s = 1; s <= 20; s++) {
+String fName = X1MecaniqueIO.assainirNomFichier(hullId, s);
+if (!fName.isEmpty() && Global.getSettings().fileExistsInCommon(fName)) {
+X1StructureArchive arc = state.getArchiveChargee(fName);
+String tag = (arc != null && arc.buildTag != null && !arc.buildTag.trim().isEmpty())
+? (" : '" + arc.buildTag.trim() + "'")
+: "";
+String off = (arc != null && arc.officier != null && !arc.officier.isEmpty()
+&& !"Aucun".equalsIgnoreCase(arc.officier)
+&& !"No Officer Assigned".equalsIgnoreCase(arc.officier))
+? (" (" + arc.officier + ")")
+: "";
+String sameBadge = estArchiveIdentiqueASource(state, fName, arc)
+? ("  " + X1Localisation.tr("[IDENTICAL]", "[IDENTIQUE]"))
+: "";
+found.add("Slot #" + s + tag + off + sameBadge);
+}
+}
+return found;
+}
+private static boolean estArchiveIdentiqueASource(X1RefitState state, String targetFileName, X1StructureArchive targetArc) {
+if (state == null || targetArc == null) return false;
+if ("ARCHIVE".equals(state.leftSourceMode)) {
+String srcFile = state.getSelectedArchiveFile();
+if (!srcFile.isEmpty() && srcFile.equals(targetFileName)) return true;
+if (!srcFile.isEmpty()) {
+X1StructureArchive srcArc = state.getArchiveChargee(srcFile);
+if (srcArc != null && srcArc.hullId != null && srcArc.hullId.equals(targetArc.hullId)) {
+return srcArc.fluxVents == targetArc.fluxVents
+&& srcArc.fluxCapacitors == targetArc.fluxCapacitors
+&& srcArc.armes.equals(targetArc.armes)
+&& srcArc.wings.equals(targetArc.wings)
+&& srcArc.smods.equals(targetArc.smods)
+&& srcArc.hullmods.equals(targetArc.hullmods);
+}
+}
+return false;
+}
+if ("FLEET".equals(state.leftSourceMode) && state.leftShip != null && state.leftShip.getVariant() != null) {
+ShipVariantAPI v = state.leftShip.getVariant();
+if (v.getHullSpec() == null || targetArc.hullId == null || !targetArc.hullId.equals(v.getHullSpec().getHullId())) {
+return false;
+}
+if (v.getNumFluxVents() != targetArc.fluxVents || v.getNumFluxCapacitors() != targetArc.fluxCapacitors) {
+return false;
+}
+java.util.Map shipWeapons = new java.util.HashMap();
+if (v.getFittedWeaponSlots() != null) {
+for (String slotId : v.getFittedWeaponSlots()) {
+String wId = v.getWeaponId(slotId);
+if (wId != null && !wId.isEmpty()) shipWeapons.put(slotId, wId);
+}
+}
+if (!shipWeapons.equals(targetArc.armes)) return false;
+List shipWings = (v.getFittedWings() != null) ? new java.util.ArrayList(v.getFittedWings()) : new java.util.ArrayList();
+java.util.Collections.sort(shipWings);
+List arcWings = new java.util.ArrayList(targetArc.wings);
+java.util.Collections.sort(arcWings);
+if (!shipWings.equals(arcWings)) return false;
+List shipSMods = (v.getSMods() != null) ? new java.util.ArrayList(v.getSMods()) : new java.util.ArrayList();
+java.util.Collections.sort(shipSMods);
+List arcSMods = new java.util.ArrayList(targetArc.smods);
+java.util.Collections.sort(arcSMods);
+if (!shipSMods.equals(arcSMods)) return false;
+List shipHMods = new java.util.ArrayList();
+if (v.getHullMods() != null) {
+for (String hm : v.getHullMods()) {
+if (hm != null && !hm.isEmpty() && !shipSMods.contains(hm)) shipHMods.add(hm);
+}
+}
+java.util.Collections.sort(shipHMods);
+List arcHMods = new java.util.ArrayList();
+for (int i = 0; i < targetArc.hullmods.size(); i++) {
+String hm = String.valueOf(targetArc.hullmods.get(i));
+if (!arcSMods.contains(hm)) arcHMods.add(hm);
+}
+java.util.Collections.sort(arcHMods);
+return shipHMods.equals(arcHMods);
+}
+return false;
 }
 private static boolean isCibleVaisseauOccupee(X1RefitState state) {
 if (state == null) return false;
@@ -742,13 +842,40 @@ btnExportClipRef.getPosition().rightOfMid(btnImportClipRef, 4f);
 }
 if (isFleetMode && state.leftShip != null) {
 boolean isExclu = state.lockedShipIds != null && state.lockedShipIds.contains(state.leftShip.getId());
-String exLabel = X1Localisation.tr("Exclude  ", "Exclure  ") + state.leftShip.getShipName();
+final boolean isFlagshipCmd = (state.leftShip.getCaptain() != null && state.leftShip.getCaptain().isPlayer());
+final String shipDisplayName = state.leftShip.getShipName();
+String exLabel = X1Localisation.tr("Exclude  ", "Exclure  ") + shipDisplayName + (isFlagshipCmd ? " (Cmd)" : "");
 ajouterBoutonFiltre(tp, exLabel, isExclu, "FLEET_LOCK_TOGGLE_" + state.leftShip.getId(), w - 4f);
+tp.addTooltipToPrevious(new TooltipMakerAPI.TooltipCreator() {
+public boolean isTooltipExpandable(Object tooltipParam) { return false; }
+public float getTooltipWidth(Object tooltipParam) { return 360f; }
+public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+tooltip.addPara(X1Localisation.tr(
+"Fleet Ship Exclusion Toggle",
+"Option d'exclusion de vaisseau de flotte"
+), Color.CYAN, 0f);
+tooltip.addPara(X1Localisation.tr(
+"By default, this button targets the ship where the Commander is assigned (flagship), or the ship currently selected in Fleet Mode.",
+"Par defaut, ce bouton cible uniquement le vaisseau ou est assigne le Commandant (vaisseau amiral), ou le vaisseau selectionne."
+), Color.WHITE, 6f);
+if (isFlagshipCmd) {
+tooltip.addPara(X1Localisation.trf(
+"Current target: %s (Commander Flagship)",
+"Cible actuelle : %s (Vaisseau du Commandant)",
+shipDisplayName
+), new Color(255, 215, 110), 6f);
+}
+tooltip.addPara(X1Localisation.tr(
+"• YES : Excludes this ship when saving or applying a fleet.\n• NO : Includes this ship normally in the fleet operation.",
+"• OUI : Exclut ce vaisseau lors de la sauvegarde ou de l'application.\n• NON : Inclut normalement ce vaisseau dans l'operation de flotte."
+), Color.LIGHT_GRAY, 6f);
+}
+}, TooltipMakerAPI.TooltipLocation.BELOW);
 int slotArchive = "FLEET_ARCHIVE".equals(state.leftSourceMode) ? state.leftFleetArchiveSlot : state.rightFleetArchiveSlot;
 String fName = X1FleetArchiveIO.getNomFichierFlotte(slotArchive);
 if (Global.getSettings().fileExistsInCommon(fName)) {
 state.selectedFleetSlot = slotArchive;
-tp.addButton(X1Localisation.tr("Re-include  in  Slot  #", "Reinclure  dans  Slot  #") + slotArchive, "FLEET_UPDATE_ONE_IN_SLOT", new Color(255, 220, 110), new Color(48, 38, 18), Alignment.MID, CutStyle.C2_MENU, w - 4f, 20f, 5f);
+btnFleetReincludeRef = tp.addButton(X1Localisation.tr("Re-include  in  Slot  #", "Reinclure  dans  Slot  #") + slotArchive, "FLEET_UPDATE_ONE_IN_SLOT", new Color(255, 220, 110), new Color(48, 38, 18), Alignment.MID, CutStyle.C2_MENU, w - 4f, 20f, 5f);
 }
 }
 if (!isFleetMode) {

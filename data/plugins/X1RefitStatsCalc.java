@@ -257,7 +257,7 @@ public class X1RefitStatsCalc {
         int maxRng = 0;
 
         Set allDpsSrc = new LinkedHashSet();
-        Set allRangeSrc = new LinkedHashSet();
+Set allRangeSrc = new LinkedHashSet();
 Set kinSrc = new LinkedHashSet();
 Set heSrc = new LinkedHashSet();
 Set enSrc = new LinkedHashSet();
@@ -799,7 +799,8 @@ ModifierSourceGain mg = new ModifierSourceGain();
 mg.sourceCategory = X1Localisation.tr("Cmd Skill", "Skill Cmd");
 mg.name = ((sm.displayName != null && !sm.displayName.isEmpty()) ? sm.displayName : sm.skillId)
 + (sm.level >= 2 ? " [ELITE]" : "") + " (" + cmdTitle + ")";
-mg.summary = X1Localisation.tr("Archived commander perk", "Bonus commandant archive");
+String skDesc = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sm.skillId, sm.level >= 2);
+mg.summary = !skDesc.isEmpty() ? skDesc : X1Localisation.tr("Archived commander perk", "Bonus commandant archive");
 st.modifierGains.add(mg);
 }
 }
@@ -903,19 +904,20 @@ return base;
 }
 private static void collecterGainsModificateurs(FleetMemberAPI member, ShipVariantAPI var, MutableShipStatsAPI stats, List out, PersonAPI commanderOverride) {
 if (out == null || var == null) return;
+HullSize hSize = (var.getHullSpec() != null) ? var.getHullSpec().getHullSize() : HullSize.CRUISER;
 Set smods = new HashSet(var.getSMods());
 Set builtIns = new HashSet(var.getHullSpec().getBuiltInMods());
 for (String hmId : var.getHullMods()) {
 if (!X1ModChecker.existeDansJeu(hmId, X1ModChecker.TYPE_HULLMOD)) continue;
 HullModSpecAPI spec = Global.getSettings().getHullModSpec(hmId);
-if (spec == null) continue;
+if (spec == null || spec.isHiddenEverywhere()) continue;
 ModifierSourceGain mg = new ModifierSourceGain();
 if (spec.hasTag("dmod")) mg.sourceCategory = "D-Mod";
 else if (smods.contains(hmId)) mg.sourceCategory = "S-Mod";
 else if (builtIns.contains(hmId)) mg.sourceCategory = "Built-In";
 else mg.sourceCategory = "Hullmod";
 mg.name = spec.getDisplayName();
-mg.summary = resumerEffetHullmod(hmId, spec);
+mg.summary = resumerEffetHullmod(hmId, spec, hSize, member);
 out.add(mg);
 }
 if (member != null && member.getCaptain() != null && !member.getCaptain().isDefault()) {
@@ -925,10 +927,12 @@ List skills = capStats.getSkillsCopy();
 for (int i = 0; i < skills.size(); i++) {
 SkillLevelAPI sl = (SkillLevelAPI) skills.get(i);
 if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
+boolean isElite = sl.getLevel() >= 2f;
 ModifierSourceGain mg = new ModifierSourceGain();
 mg.sourceCategory = X1Localisation.tr("Officer Skill", "Skill Officier");
-mg.name = sl.getSkill().getName() + (sl.getLevel() >= 2f ? " [ELITE]" : "");
-mg.summary = X1Localisation.tr("Active pilot combat perk", "Bonus actif pilote");
+mg.name = sl.getSkill().getName() + (isElite ? " [ELITE]" : "");
+String skDesc = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sl.getSkill().getId(), isElite);
+mg.summary = !skDesc.isEmpty() ? skDesc : X1Localisation.tr("Active pilot combat perk", "Bonus actif pilote");
 out.add(mg);
 }
 }
@@ -944,30 +948,60 @@ List pSkills = cmdPerson.getStats().getSkillsCopy();
 for (int i = 0; i < pSkills.size(); i++) {
 SkillLevelAPI sl = (SkillLevelAPI) pSkills.get(i);
 if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
+boolean isElite = sl.getLevel() >= 2f;
 ModifierSourceGain mg = new ModifierSourceGain();
 mg.sourceCategory = X1Localisation.tr("Cmd Skill", "Skill Cmd");
-mg.name = sl.getSkill().getName() + (sl.getLevel() >= 2f ? " [ELITE]" : "") + cmdTag;
-mg.summary = X1Localisation.tr("Fleet commander perk", "Bonus commandant flotte");
+mg.name = sl.getSkill().getName() + (isElite ? " [ELITE]" : "") + cmdTag;
+String skDesc = X1RefitSkillHelper.extraireDescriptionTechniqueSkill(sl.getSkill().getId(), isElite);
+mg.summary = !skDesc.isEmpty() ? skDesc : X1Localisation.tr("Fleet commander perk", "Bonus commandant flotte");
 out.add(mg);
 }
 }
 }
-private static String resumerEffetHullmod(String hmId, HullModSpecAPI spec) {
-if ("targetingunit".equals(hmId)) return "+60% Range (Cap/Cru), +40% (Des), +20% (Fri)";
-if ("dedicated_targeting_core".equals(hmId)) return "+50% Range (Cap/Cru), +35% (Des), +15% (Fri)";
-if ("advancedoptics".equals(hmId)) return "+200 Range Beam Weapons";
-if ("ballistic_rangefinder".equals(hmId)) return "+100/+200 Range Small/Med Ballistics";
-if ("heavyarmor".equals(hmId)) return "+500/+400/+300/+150 Armor";
-if ("reinforcedhull".equals(hmId)) return "+40% Hull Integrity";
-if ("hardenedshieldemitter".equals(hmId)) return "-20% Shield Damage Taken";
-if ("stabilizedshieldemitter".equals(hmId)) return "-50% Shield Upkeep";
-if ("fluxcoil".equals(hmId)) return "+20% Flux Capacity";
-if ("fluxdistributor".equals(hmId)) return "+20% Flux Dissipation";
-if ("safetyoverrides".equals(hmId)) return "+50 Speed (Fri/Des) / +30 (Cru), +100% Flux Diss, 450 Range Cap";
-if ("unstable_injector".equals(hmId)) return "+25/+20/+15 Speed, -15% Range";
-if ("expanded_deck_crew".equals(hmId)) return "-20% Fighter Replacement Time";
-if ("eccm".equals(hmId)) return "+50% Missile Speed/Turn, -50% ECM Penalty";
-if ("missleracks".equals(hmId)) return "+100% Missile Ammo";
+    private static String condenserResumeUneLigne(String raw) {
+        if (raw == null) return "";
+        StringBuilder sb = new StringBuilder();
+        boolean lastWasSpace = false;
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (!lastWasSpace && sb.length() > 0) {
+                    sb.append(' ');
+                    lastWasSpace = true;
+                }
+            } else {
+                sb.append(c);
+                lastWasSpace = false;
+            }
+        }
+        String clean = sb.toString().trim();
+        if (clean.isEmpty()) return "";
+        int dotIdx = clean.indexOf(". ");
+        if (dotIdx > 0 && dotIdx < clean.length() - 2) {
+            String firstSentence = clean.substring(0, dotIdx + 1).trim();
+            if (firstSentence.length() >= 18) {
+                return firstSentence;
+            }
+        }
+        return clean;
+    }
+private static String resumerEffetHullmod(String hmId, HullModSpecAPI spec, HullSize hSize, FleetMemberAPI member) {
+if (spec != null) {
+String full = X1RefitSkillHelper.extraireStatsHullmod(spec, hSize, member);
+if (full != null && !full.trim().isEmpty()) {
+return condenserResumeUneLigne(full);
+}
+if ("hiressensors".equals(hmId)) {
+return X1Localisation.tr("+50/+75/+100/+150 Sensor Strength (diminishing returns)", "+50/+75/+100/+150 Puissance Capteurs (rendements decroissants)");
+}
+if ("surveying_equipment".equals(hmId)) {
+return X1Localisation.tr("-5/-10/-20/-40 Supplies & Heavy Machinery to Survey", "-5/-10/-20/-40 Supplies & Machinerie Lourde pour Scan");
+}
+String rawDesc = spec.getDescription(hSize);
+if (rawDesc != null && !rawDesc.trim().isEmpty() && !rawDesc.contains("%s")) {
+return condenserResumeUneLigne(rawDesc);
+}
+}
 return "";
 }
 public static int calculerOpEstimeArchive(X1StructureArchive arc, FleetMemberAPI cibleFallback) {

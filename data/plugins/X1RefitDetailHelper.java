@@ -190,7 +190,11 @@ public class X1RefitDetailHelper {
             String name = hm != null ? hm.getDisplayName() : hmId;
             String mod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
             String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, "");
-            afficherCarteHullmodAvecIcone(tp, hm != null ? hm.getSpriteName() : hmId, name + " [" + mod + "]", desc, Color.ORANGE);
+            if (hm != null) {
+                X1RefitInspectTabsHelper.ajouterFicheHullmod(tp, hm, hSize, name + " [" + mod + "]", desc, Color.ORANGE);
+            } else {
+                afficherCarteHullmodAvecIcone(tp, hmId, name + " [" + mod + "]", desc, Color.ORANGE);
+            }
         }
     }
 
@@ -227,8 +231,8 @@ public class X1RefitDetailHelper {
                 sprite = weaponIdOrSprite;
             } else {
                 try {
-                    ws = Global.getSettings().getWeaponSpec(weaponIdOrSprite);
-                } catch (Throwable ignored) {}
+ws = Global.getSettings().getWeaponSpec(weaponIdOrSprite);
+} catch (Throwable ignored) {}
 if (ws != null) sprite = X1RefitInspectTabsHelper.getSpriteArme(ws);
 }
 }
@@ -247,15 +251,20 @@ X1RefitInspectTabsHelper.ajouterFicheArmeDeuxLignes(tp, sprite, ligne1, ligne2, 
 public static void afficherCarteHullmodAvecIcone(TooltipMakerAPI tp, String hullmodIdOrSprite, String ligne1, String ligne2, Color couleur) {
 if (tp == null) return;
 String sprite = null;
+HullModSpecAPI hm = null;
 if (hullmodIdOrSprite != null && !hullmodIdOrSprite.isEmpty()) {
 if (hullmodIdOrSprite.contains("/") || hullmodIdOrSprite.endsWith(".png")) {
 sprite = hullmodIdOrSprite;
 } else {
 try {
-HullModSpecAPI hm = Global.getSettings().getHullModSpec(hullmodIdOrSprite);
+hm = Global.getSettings().getHullModSpec(hullmodIdOrSprite);
 if (hm != null) sprite = hm.getSpriteName();
 } catch (Throwable ignored) {}
 }
+}
+if (hm != null) {
+X1RefitInspectTabsHelper.ajouterFicheHullmod(tp, hm, HullSize.CRUISER, ligne1, ligne2, couleur);
+return;
 }
 Color c = (couleur != null) ? couleur : Color.WHITE;
 if (prechargerTexture(sprite)) {
@@ -611,183 +620,187 @@ afficherSectionAlterationsVaisseau(tp, member);
 afficherSectionOfficierVaisseau(tp, member, width);
 X1RefitInspectTabsHelper.afficherProfilCommandant(tp, null, width);
 }
-    public static void afficherTousHullmodsDetailles(TooltipMakerAPI tp, FleetMemberAPI member) {
-        if (tp == null || member == null || member.getVariant() == null) return;
-        ShipVariantAPI v = member.getVariant();
-        ShipHullSpecAPI hs = v.getHullSpec();
-        HullSize hSize = hs != null ? hs.getHullSize() : HullSize.CRUISER;
-
-        Set sMods = v.getSMods() != null ? new HashSet(v.getSMods()) : new HashSet();
-        Set permaMods = v.getPermaMods() != null ? new HashSet(v.getPermaMods()) : new HashSet();
-        List builtIn = (hs != null && hs.getBuiltInMods() != null) ? hs.getBuiltInMods() : new ArrayList();
-        List allMods = v.getHullMods() != null ? new ArrayList(v.getHullMods()) : new ArrayList();
-
-        X1RefitInspectTabsHelper.ajouterTitreSectionAere(
-                tp,
-                X1Localisation.tr("S-MODS  (PERMANENT  UPGRADES)", "S-MODS  (AMELIORATIONS  PERMANENTES)"),
-                new Color(255, 215, 0),
-                12f
-        );
-        int cSmod = 0;
-        for (int i = 0; i < allMods.size(); i++) {
-            String mId = (String) allMods.get(i);
-            if (!sMods.contains(mId)) continue;
-            cSmod++;
-            HullModSpecAPI hm = Global.getSettings().getHullModSpec(mId);
-            String name = hm != null ? hm.getDisplayName() : mId;
-            String mod = X1ModChecker.getNomModOrigineParType(mId, X1ModChecker.TYPE_HULLMOD);
-            String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, "");
-            afficherCarteHullmodAvecIcone(tp, hm != null ? hm.getSpriteName() : mId, name + " [" + mod + "] - S-Mod", desc, new Color(255, 215, 0));
-        }
-        if (cSmod == 0) {
-            tp.addPara(X1Localisation.tr("   No S-Mod installed.", "   Aucun S-Mod installe."), Color.GRAY, 4f);
-        }
-
-        X1RefitInspectTabsHelper.ajouterTitreSectionAere(
-                tp,
-                X1Localisation.tr("STANDARD,  BUILT-IN  &  D-MODS", "HULLMODS  STANDARDS,  INTEGRES  &  D-MODS"),
-                Color.WHITE,
-                12f
-        );
-        int cStd = 0;
-        for (int i = 0; i < allMods.size(); i++) {
-            String mId = (String) allMods.get(i);
-            if (sMods.contains(mId)) continue;
-            if (X1RefitModDetector.estHullmodAlteration(mId)) continue;
-            cStd++;
-            HullModSpecAPI hm = Global.getSettings().getHullModSpec(mId);
-            String name = hm != null ? hm.getDisplayName() : mId;
-            String mod = X1ModChecker.getNomModOrigineParType(mId, X1ModChecker.TYPE_HULLMOD);
-            boolean isDmod = hm != null && hm.hasTag("dmod");
-            boolean isBuiltIn = builtIn.contains(mId);
-            boolean isPerma = permaMods.contains(mId);
-            int op = hm != null ? hm.getCostFor(hSize) : 0;
-            String suffix = isDmod ? " - D-Mod" : (isBuiltIn ? " - Built-In" : (isPerma ? " - Perma-Mod" : (" - " + op + " OP")));
-            Color col = isDmod ? new Color(235, 95, 95) : (isBuiltIn ? new Color(130, 210, 255) : (isPerma ? new Color(165, 245, 195) : Color.WHITE));
-            String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, "");
-            afficherCarteHullmodAvecIcone(tp, hm != null ? hm.getSpriteName() : mId, name + " [" + mod + "]" + suffix, desc, col);
-        }
-        if (cStd == 0) {
-            tp.addPara(X1Localisation.tr("   No standard hullmod, built-in or D-Mod installed.", "   Aucun hullmod standard, integre ni D-Mod installe."), Color.GRAY, 4f);
-        }
-    }
-
-    public static void afficherSectionAlterationsVaisseau(TooltipMakerAPI tp, FleetMemberAPI member) {
-        if (tp == null || member == null || member.getVariant() == null) return;
-        X1RefitInspectTabsHelper.ajouterTitreSectionAere(
-                tp,
-                X1Localisation.tr("HULL  ALTERATIONS  (EXOTICA  &  SPECIAL  MODULES)", "ALTERATIONS  DE  COQUE  (EXOTICA  &  MODULES  SPECIAUX)"),
-                new Color(255, 195, 95),
-                12f
-        );
-        List altList = X1RefitModDetector.listerAlterationsVaisseau(member);
-        if (altList.isEmpty()) {
-            tp.addPara(X1Localisation.tr("   No hull alteration installed.", "   Aucune alteration de coque installee."), Color.GRAY, 4f);
-            return;
-        }
-        HullSize hSize = member.getHullSpec() != null ? member.getHullSpec().getHullSize() : HullSize.CRUISER;
-        for (int i = 0; i < altList.size(); i++) {
-            String hmId = (String) altList.get(i);
-            HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
-            String name = hm != null ? hm.getDisplayName() : hmId;
-            String mod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
-            String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, "");
-            afficherCarteHullmodAvecIcone(tp, hm != null ? hm.getSpriteName() : hmId, name + " [" + mod + "]", desc, new Color(255, 215, 130));
-        }
-    }
-
-    public static void afficherSectionOfficierVaisseau(TooltipMakerAPI tp, FleetMemberAPI member, float width) {
-        if (tp == null || member == null) return;
-        PersonAPI cap = member.getCaptain();
-        if (cap == null || cap.isDefault()) {
-            afficherEncartIAIntegree(tp, member.getVariant());
-            return;
-        }
-        X1RefitInspectTabsHelper.ajouterTitreSectionAere(
-                tp,
-                X1Localisation.tr("OFFICER  PROFILE  &  TECHNICAL  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  DE  L'OFFICIER"),
-                Color.YELLOW,
-                12f
-        );
-        if (cap.isPlayer()) {
-            tp.addPara(X1Localisation.tr(
-                    "   Piloted directly by the Commander (" + cap.getNameString() + "). See Commander section below.",
-                    "   Pilote directement par le Commandant (" + cap.getNameString() + "). Voir la section Commandant ci-dessous."
-            ), Color.CYAN, 4f);
-            return;
-        }
-        String pers = (cap.getPersonalityAPI() != null && cap.getPersonalityAPI().getDisplayName() != null)
-                ? (" | " + cap.getPersonalityAPI().getDisplayName())
-                : "";
-        int lvl = cap.getStats() != null ? cap.getStats().getLevel() : 1;
-        tp.addPara("   " + cap.getNameString() + " (" + X1Localisation.tr("Lvl ", "Niv ") + lvl + pers + ")", Color.YELLOW, 4f);
-        if (cap.getStats() == null || cap.getStats().getSkillsCopy() == null) return;
-        List skills = cap.getStats().getSkillsCopy();
-        List combatSkills = new ArrayList();
-        List implantSkills = new ArrayList();
-        for (int i = 0; i < skills.size(); i++) {
-            SkillLevelAPI sl = (SkillLevelAPI) skills.get(i);
-            if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
-            if (X1RefitSkillHelper.estSkillImplantOuAugment(sl.getSkill().getId())) implantSkills.add(sl);
-            else combatSkills.add(sl);
-        }
-        if (combatSkills.isEmpty()) {
-            tp.addPara(X1Localisation.tr("   No active combat skill.", "   Aucune competence de combat active."), Color.GRAY, 4f);
-        } else {
-            for (int i = 0; i < combatSkills.size(); i++) {
-                SkillLevelAPI sl = (SkillLevelAPI) combatSkills.get(i);
-                String skId = sl.getSkill().getId();
-                String mod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
-                afficherCarteSkillAvecIcone(tp, sl.getSkill(), skId, sl.getSkill().getName(), sl.getLevel(), false, true, mod, width);
-            }
-        }
-        X1RefitInspectTabsHelper.ajouterTitreSectionAere(
-                tp,
-                X1Localisation.tr("CYBERNETIC  IMPLANTS  &  AUGMENTATIONS", "IMPLANTS  CYBERNETIQUES  &  AUGMENTATIONS"),
-                new Color(130, 245, 185),
-                12f
-        );
-        if (implantSkills.isEmpty()) {
-            tp.addPara(X1Localisation.tr("   No cybernetic implant installed on officer.", "   Aucun implant cybernetique installe sur l'officier."), Color.GRAY, 4f);
-        } else {
-            for (int i = 0; i < implantSkills.size(); i++) {
-                SkillLevelAPI sl = (SkillLevelAPI) implantSkills.get(i);
-                String skId = sl.getSkill().getId();
-                String mod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
-                afficherCarteSkillAvecIcone(tp, sl.getSkill(), skId, sl.getSkill().getName(), sl.getLevel(), false, true, mod, width);
-            }
-        }
-    }
-
-    public static String getLibelleMontageSlot(WeaponSlotAPI slot) {
-        if (slot == null) return "";
-        String mount = slot.isTurret() ? "TURRET" : (slot.isHardpoint() ? "HARDPOINT" : (slot.isBuiltIn() ? "BUILT-IN" : "SLOT"));
-        float arc = slot.getArc();
-        String arcTxt = (arc <= 5f)
-                ? X1Localisation.tr("Fixed", "Fixe")
-                : (Math.round(arc) + " deg");
-        return mount + " (" + arcTxt + ") | Arc " + arcTxt;
-    }
-
-    public static String getSpriteArme(WeaponSpecAPI ws, WeaponSlotAPI slot) {
-        if (ws == null) return "";
-        if (slot != null && slot.isHardpoint() && ws.getHardpointSpriteName() != null && !ws.getHardpointSpriteName().isEmpty()) {
-            return ws.getHardpointSpriteName();
-        }
-        if (ws.getTurretSpriteName() != null && !ws.getTurretSpriteName().isEmpty()) {
-            return ws.getTurretSpriteName();
-        }
-        if (ws.getHardpointSpriteName() != null && !ws.getHardpointSpriteName().isEmpty()) {
-            return ws.getHardpointSpriteName();
-        }
-        return "";
-    }
-
-    public static Color getCouleurChasseur(String role) {
-        if (role == null) return Color.WHITE;
-        String u = role.toUpperCase();
-        if (u.contains("BOMBER")) return new Color(255, 145, 95);
-        if (u.contains("INTERCEPTOR")) return new Color(120, 235, 255);
+public static void afficherTousHullmodsDetailles(TooltipMakerAPI tp, FleetMemberAPI member) {
+if (tp == null || member == null || member.getVariant() == null) return;
+ShipVariantAPI v = member.getVariant();
+ShipHullSpecAPI hs = v.getHullSpec();
+HullSize hSize = hs != null ? hs.getHullSize() : HullSize.CRUISER;
+Set sMods = v.getSMods() != null ? new HashSet(v.getSMods()) : new HashSet();
+Set permaMods = v.getPermaMods() != null ? new HashSet(v.getPermaMods()) : new HashSet();
+List builtIn = (hs != null && hs.getBuiltInMods() != null) ? hs.getBuiltInMods() : new ArrayList();
+List allMods = v.getHullMods() != null ? new ArrayList(v.getHullMods()) : new ArrayList();
+X1RefitInspectTabsHelper.ajouterTitreSectionAere(
+tp,
+X1Localisation.tr("S-MODS  (PERMANENT  UPGRADES)", "S-MODS  (AMELIORATIONS  PERMANENTES)"),
+new Color(255, 215, 0),
+12f
+);
+int cSmod = 0;
+for (int i = 0; i < allMods.size(); i++) {
+String mId = (String) allMods.get(i);
+if (!sMods.contains(mId)) continue;
+cSmod++;
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(mId);
+String name = hm != null ? hm.getDisplayName() : mId;
+String mod = X1ModChecker.getNomModOrigineParType(mId, X1ModChecker.TYPE_HULLMOD);
+String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, member);
+if (hm != null) {
+X1RefitInspectTabsHelper.ajouterFicheHullmod(tp, hm, hSize, name + " [" + mod + "] - S-Mod", desc, new Color(255, 215, 0));
+} else {
+afficherCarteHullmodAvecIcone(tp, mId, name + " [" + mod + "] - S-Mod", desc, new Color(255, 215, 0));
+}
+}
+if (cSmod == 0) {
+tp.addPara(X1Localisation.tr("   No S-Mod installed.", "   Aucun S-Mod installe."), Color.GRAY, 4f);
+}
+X1RefitInspectTabsHelper.ajouterTitreSectionAere(
+tp,
+X1Localisation.tr("STANDARD,  BUILT-IN  &  D-MODS", "HULLMODS  STANDARDS,  INTEGRES  &  D-MODS"),
+Color.WHITE,
+12f
+);
+int cStd = 0;
+for (int i = 0; i < allMods.size(); i++) {
+String mId = (String) allMods.get(i);
+if (sMods.contains(mId)) continue;
+if (X1RefitModDetector.estHullmodAlteration(mId)) continue;
+cStd++;
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(mId);
+String name = hm != null ? hm.getDisplayName() : mId;
+String mod = X1ModChecker.getNomModOrigineParType(mId, X1ModChecker.TYPE_HULLMOD);
+boolean isDmod = hm != null && hm.hasTag("dmod");
+boolean isBuiltIn = builtIn.contains(mId);
+boolean isPerma = permaMods.contains(mId);
+int op = hm != null ? hm.getCostFor(hSize) : 0;
+String suffix = isDmod ? " - D-Mod" : (isBuiltIn ? " - Built-In" : (isPerma ? " - Perma-Mod" : (" - " + op + " OP")));
+Color col = isDmod ? new Color(235, 95, 95) : (isBuiltIn ? new Color(130, 210, 255) : (isPerma ? new Color(165, 245, 195) : Color.WHITE));
+String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, member);
+if (hm != null) {
+X1RefitInspectTabsHelper.ajouterFicheHullmod(tp, hm, hSize, name + " [" + mod + "]" + suffix, desc, col);
+} else {
+afficherCarteHullmodAvecIcone(tp, mId, name + " [" + mod + "]" + suffix, desc, col);
+}
+}
+if (cStd == 0) {
+tp.addPara(X1Localisation.tr("   No standard hullmod, built-in or D-Mod installed.", "   Aucun hullmod standard, integre ni D-Mod installe."), Color.GRAY, 4f);
+}
+}
+public static void afficherSectionAlterationsVaisseau(TooltipMakerAPI tp, FleetMemberAPI member) {
+if (tp == null || member == null || member.getVariant() == null) return;
+X1RefitInspectTabsHelper.ajouterTitreSectionAere(
+tp,
+X1Localisation.tr("HULL  ALTERATIONS  (EXOTICA  &  SPECIAL  MODULES)", "ALTERATIONS  DE  COQUE  (EXOTICA  &  MODULES  SPECIAUX)"),
+new Color(255, 195, 95),
+12f
+);
+List altList = X1RefitModDetector.listerAlterationsVaisseau(member);
+if (altList.isEmpty()) {
+tp.addPara(X1Localisation.tr("   No hull alteration installed.", "   Aucune alteration de coque installee."), Color.GRAY, 4f);
+return;
+}
+HullSize hSize = member.getHullSpec() != null ? member.getHullSpec().getHullSize() : HullSize.CRUISER;
+for (int i = 0; i < altList.size(); i++) {
+String hmId = (String) altList.get(i);
+HullModSpecAPI hm = Global.getSettings().getHullModSpec(hmId);
+String name = hm != null ? hm.getDisplayName() : hmId;
+String mod = X1ModChecker.getNomModOrigineParType(hmId, X1ModChecker.TYPE_HULLMOD);
+String desc = X1RefitInspectTabsHelper.nettoyerDescriptionHullmod(hm, hSize, member);
+if (hm != null) {
+X1RefitInspectTabsHelper.ajouterFicheHullmod(tp, hm, hSize, name + " [" + mod + "]", desc, new Color(255, 215, 130));
+} else {
+afficherCarteHullmodAvecIcone(tp, hmId, name + " [" + mod + "]", desc, new Color(255, 215, 130));
+}
+}
+}
+public static void afficherSectionOfficierVaisseau(TooltipMakerAPI tp, FleetMemberAPI member, float width) {
+if (tp == null || member == null) return;
+PersonAPI cap = member.getCaptain();
+if (cap == null || cap.isDefault()) {
+afficherEncartIAIntegree(tp, member.getVariant());
+return;
+}
+X1RefitInspectTabsHelper.ajouterTitreSectionAere(
+tp,
+X1Localisation.tr("OFFICER  PROFILE  &  TECHNICAL  SKILLS", "PROFIL  &  COMPETENCES  TECHNIQUES  DE  L'OFFICIER"),
+Color.YELLOW,
+12f
+);
+if (cap.isPlayer()) {
+tp.addPara(X1Localisation.tr(
+"   Piloted directly by the Commander (" + cap.getNameString() + "). See Commander section below.",
+"   Pilote directement par le Commandant (" + cap.getNameString() + "). Voir la section Commandant ci-dessous."
+), Color.CYAN, 4f);
+return;
+}
+String pers = (cap.getPersonalityAPI() != null && cap.getPersonalityAPI().getDisplayName() != null)
+? (" | " + cap.getPersonalityAPI().getDisplayName())
+: "";
+int lvl = cap.getStats() != null ? cap.getStats().getLevel() : 1;
+tp.addPara("   " + cap.getNameString() + " (" + X1Localisation.tr("Lvl ", "Niv ") + lvl + pers + ")", Color.YELLOW, 4f);
+if (cap.getStats() == null || cap.getStats().getSkillsCopy() == null) return;
+List skills = cap.getStats().getSkillsCopy();
+List combatSkills = new ArrayList();
+List implantSkills = new ArrayList();
+for (int i = 0; i < skills.size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) skills.get(i);
+if (sl == null || sl.getLevel() <= 0f || sl.getSkill() == null || sl.getSkill().isAptitudeEffect()) continue;
+if (X1RefitSkillHelper.estSkillImplantOuAugment(sl.getSkill().getId())) implantSkills.add(sl);
+else combatSkills.add(sl);
+}
+if (combatSkills.isEmpty()) {
+tp.addPara(X1Localisation.tr("   No active combat skill.", "   Aucune competence de combat active."), Color.GRAY, 4f);
+} else {
+for (int i = 0; i < combatSkills.size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) combatSkills.get(i);
+String skId = sl.getSkill().getId();
+String mod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
+afficherCarteSkillAvecIcone(tp, sl.getSkill(), skId, sl.getSkill().getName(), sl.getLevel(), false, true, mod, width);
+}
+}
+X1RefitInspectTabsHelper.ajouterTitreSectionAere(
+tp,
+X1Localisation.tr("CYBERNETIC  IMPLANTS  &  AUGMENTATIONS", "IMPLANTS  CYBERNETIQUES  &  AUGMENTATIONS"),
+new Color(130, 245, 185),
+12f
+);
+if (implantSkills.isEmpty()) {
+tp.addPara(X1Localisation.tr("   No cybernetic implant installed on officer.", "   Aucun implant cybernetique installe sur l'officier."), Color.GRAY, 4f);
+} else {
+for (int i = 0; i < implantSkills.size(); i++) {
+SkillLevelAPI sl = (SkillLevelAPI) implantSkills.get(i);
+String skId = sl.getSkill().getId();
+String mod = X1ModChecker.getNomModOrigineParType(skId, X1ModChecker.TYPE_SKILL);
+afficherCarteSkillAvecIcone(tp, sl.getSkill(), skId, sl.getSkill().getName(), sl.getLevel(), false, true, mod, width);
+}
+}
+}
+public static String getLibelleMontageSlot(WeaponSlotAPI slot) {
+if (slot == null) return "";
+String mount = slot.isTurret() ? "TURRET" : (slot.isHardpoint() ? "HARDPOINT" : (slot.isBuiltIn() ? "BUILT-IN" : "SLOT"));
+float arc = slot.getArc();
+String arcTxt = (arc <= 5f)
+? X1Localisation.tr("Fixed", "Fixe")
+: (Math.round(arc) + " deg");
+return mount + " (" + arcTxt + ") | Arc " + arcTxt;
+}
+public static String getSpriteArme(WeaponSpecAPI ws, WeaponSlotAPI slot) {
+if (ws == null) return "";
+if (slot != null && slot.isHardpoint() && ws.getHardpointSpriteName() != null && !ws.getHardpointSpriteName().isEmpty()) {
+return ws.getHardpointSpriteName();
+}
+if (ws.getTurretSpriteName() != null && !ws.getTurretSpriteName().isEmpty()) {
+return ws.getTurretSpriteName();
+}
+if (ws.getHardpointSpriteName() != null && !ws.getHardpointSpriteName().isEmpty()) {
+return ws.getHardpointSpriteName();
+}
+return "";
+}
+public static Color getCouleurChasseur(String role) {
+if (role == null) return Color.WHITE;
+String u = role.toUpperCase();
+if (u.contains("BOMBER")) return new Color(255, 145, 95);
+if (u.contains("INTERCEPTOR")) return new Color(120, 235, 255);
 if (u.contains("SUPPORT")) return new Color(150, 255, 165);
 return new Color(185, 215, 255);
 }

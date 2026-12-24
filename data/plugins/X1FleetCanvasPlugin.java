@@ -33,6 +33,10 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
     private float dragStartX = 0f, dragStartY = 0f;
     private float panStartX = 0f, panStartY = 0f;
 
+    private float lastLayoutW = -1f;
+    private float lastLayoutH = -1f;
+    private float currentCellSize = 90f;
+
     private static class ShipNode {
         int fleetIndex;
         FleetMemberAPI member;
@@ -44,10 +48,10 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
     public X1FleetCanvasPlugin(X1RefitState state, X1RefitTerminalDialog ownerDialog) {
         this.state = state;
         this.ownerDialog = ownerDialog;
-        construireFormationHorizontale();
+        chargerVaisseaux();
     }
 
-    private void construireFormationHorizontale() {
+    private void chargerVaisseaux() {
         entries.clear();
         if (Global.getSector() == null || Global.getSector().getPlayerFleet() == null) return;
         List members = Global.getSector().getPlayerFleet().getFleetData().getMembersInPriorityOrder();
@@ -59,7 +63,6 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
             state.leftShip = (FleetMemberAPI) members.get(0);
         }
 
-        List sorted = new ArrayList();
         for (int i = 0; i < members.size(); i++) {
             FleetMemberAPI m = (FleetMemberAPI) members.get(i);
             if (m == null || m.getHullSpec() == null) continue;
@@ -87,40 +90,76 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
             node.w = sw;
             node.h = sh;
             node.label = m.getShipName() + " (" + hs.getHullName() + ")";
-            sorted.add(node);
+            entries.add(node);
         }
 
-        Collections.sort(sorted, new Comparator() {
+        Collections.sort(entries, new Comparator() {
             public int compare(Object o1, Object o2) {
                 HullSize s1 = ((ShipNode) o1).member.getHullSpec().getHullSize();
                 HullSize s2 = ((ShipNode) o2).member.getHullSpec().getHullSize();
                 return s2.ordinal() - s1.ordinal();
             }
         });
-
-        int rows = (sorted.size() > 14) ? 2 : 1;
-        int cols = (int) Math.ceil((double) sorted.size() / (double) rows);
-        float cellW = 135f;
-
-        for (int i = 0; i < sorted.size(); i++) {
-            ShipNode n = (ShipNode) sorted.get(i);
-            int row = i / cols;
-            int col = i % cols;
-            int inRow = Math.min(cols, sorted.size() - (row * cols));
-            float rowOffsetX = -((inRow - 1) * cellW * 0.5f);
-            float rowOffsetY = (rows == 2) ? (row == 0 ? 52f : -68f) : -12f;
-            n.relX = rowOffsetX + (col * cellW);
-            n.relY = rowOffsetY;
-            entries.add(n);
-        }
     }
 
-    public void positionChanged(PositionAPI p) { this.pos = p; }
+    private void recalculerGrilleAdaptative(float availW, float availH) {
+        int total = entries.size();
+        if (total == 0) return;
+
+        float usableW = Math.max(120f, availW - 16f);
+        float usableH = Math.max(100f, availH - 16f);
+
+        int bestCols = 1;
+        float bestCell = 0f;
+        for (int cols = 1; cols <= total; cols++) {
+            int rows = (int) Math.ceil((double) total / (double) cols);
+            float cw = usableW / (float) cols;
+            float ch = usableH / (float) rows;
+            float cell = Math.min(cw, ch);
+            if (cell > bestCell) {
+                bestCell = cell;
+                bestCols = cols;
+            }
+        }
+
+        int totalRows = (int) Math.ceil((double) total / (double) bestCols);
+        float cellW = usableW / (float) bestCols;
+        float cellH = usableH / (float) totalRows;
+        currentCellSize = Math.min(cellW, cellH);
+
+        for (int i = 0; i < total; i++) {
+            ShipNode n = (ShipNode) entries.get(i);
+            int row = i / bestCols;
+            int col = i % bestCols;
+            int inRow = Math.min(bestCols, total - (row * bestCols));
+            float rowOffsetX = -((inRow - 1) * cellW * 0.5f);
+            float colOffsetY = ((totalRows - 1) * cellH * 0.5f) - (row * cellH);
+            n.relX = rowOffsetX + (col * cellW);
+            n.relY = colOffsetY;
+        }
+        lastLayoutW = availW;
+        lastLayoutH = availH;
+    }
+
+    public void positionChanged(PositionAPI p) {
+        this.pos = p;
+        if (p != null) {
+            boolean isPreviewMode = (state != null && "WORKSHOP".equals(state.activeView));
+            float topMargin = isPreviewMode ? 4f : 46f;
+            recalculerGrilleAdaptative(p.getWidth(), Math.max(80f, p.getHeight() - topMargin));
+        }
+    }
 
     public void renderBelow(float alpha) {
         if (pos == null) return;
         float x = pos.getX(), y = pos.getY(), w = pos.getWidth(), h = pos.getHeight();
         boolean isPreviewMode = (state != null && "WORKSHOP".equals(state.activeView));
+        float topMargin = isPreviewMode ? 4f : 46f;
+        float areaH = Math.max(80f, h - topMargin);
+
+        if (Math.abs(w - lastLayoutW) > 1f || Math.abs(areaH - lastLayoutH) > 1f) {
+            recalculerGrilleAdaptative(w, areaH);
+        }
 
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         GL11.glEnable(GL11.GL_BLEND);
@@ -130,19 +169,19 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
         GL11.glEnd();
 
         float uiScale = Global.getSettings().getScreenScaleMult();
-        float topMargin = isPreviewMode ? 4f : 46f;
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor((int) ((x + 2f) * uiScale), (int) ((y + 2f) * uiScale), (int) ((w - 4f) * uiScale), (int) (Math.max(10f, h - topMargin) * uiScale));
+        GL11.glScissor((int) ((x + 2f) * uiScale), (int) ((y + 2f) * uiScale), (int) ((w - 4f) * uiScale), (int) (Math.max(10f, areaH) * uiScale));
 
         float cx = x + (w * 0.5f) + (isPreviewMode ? 0f : panX);
-        float cy = y + ((h - (isPreviewMode ? 0f : 40f)) * 0.5f) + (isPreviewMode ? 0f : panY);
-        float effectiveZoom = isPreviewMode ? Math.min(0.65f, fleetZoom) : fleetZoom;
+        float cy = y + (areaH * 0.5f) + (isPreviewMode ? 0f : panY);
+        float effectiveZoom = isPreviewMode ? 1.0f : fleetZoom;
+        float maxSpriteBox = Math.max(24f, (currentCellSize * 0.84f) * effectiveZoom);
 
         for (int i = 0; i < entries.size(); i++) {
             ShipNode n = (ShipNode) entries.get(i);
             float sx = cx + (n.relX * effectiveZoom);
             float sy = cy + (n.relY * effectiveZoom);
-            float drawScale = Math.min(1.15f, Math.max(0.20f, (105f / Math.max(n.w, n.h)) * effectiveZoom));
+            float drawScale = Math.min(1.15f, maxSpriteBox / Math.max(n.w, n.h));
             float dw = n.w * drawScale;
             float dh = n.h * drawScale;
 
@@ -164,7 +203,7 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
 
             if (n.sprite != null) {
                 n.sprite.setSize(dw, dh);
-                n.sprite.setAlphaMult(0.96f * alpha);
+                n.sprite.setAlphaMult((isLocked ? 0.42f : 0.96f) * alpha);
                 n.sprite.renderAtCenter(sx, sy);
             }
         }
@@ -199,39 +238,37 @@ public class X1FleetCanvasPlugin implements CustomUIPanelPlugin {
                     dragging = true;
                     dragStartX = mx;
                     dragStartY = my;
-                    panStartX = panX;
-                    panStartY = panY;
-                    detecterClicVaisseau(mx, my);
-                    e.consume();
-                }
-            } else if (e.isMouseUpEvent() && e.getEventValue() == 0) {
-                dragging = false;
-            }
-        }
-
-        if (dragging && Mouse.isButtonDown(0)) {
-            panX = panStartX + (mx - dragStartX);
-            panY = panStartY + (my - dragStartY);
-        } else {
-            dragging = false;
-        }
-    }
-
-    private void detecterClicVaisseau(float mx, float my) {
-        if (pos == null || state == null || !"FLEET".equals(state.activeView)) return;
-        float cx = pos.getX() + (pos.getWidth() * 0.5f) + panX;
-        float cy = pos.getY() + ((pos.getHeight() - 40f) * 0.5f) + panY;
-
-        for (int i = 0; i < entries.size(); i++) {
-            ShipNode n = (ShipNode) entries.get(i);
-            float sx = cx + (n.relX * fleetZoom);
-            float sy = cy + (n.relY * fleetZoom);
-            float half = 52f * fleetZoom;
-            if (mx >= sx - half && mx <= sx + half && my >= sy - half && my <= sy + half) {
-                state.leftSourceMode = "FLEET";
-                state.leftShipIndex = n.fleetIndex;
-                state.leftShip = n.member;
-                state.inspectSide = "LEFT";
+panStartX = panX;
+panStartY = panY;
+detecterClicVaisseau(mx, my);
+e.consume();
+}
+} else if (e.isMouseUpEvent() && e.getEventValue() == 0) {
+dragging = false;
+}
+}
+if (dragging && Mouse.isButtonDown(0)) {
+panX = panStartX + (mx - dragStartX);
+panY = panStartY + (my - dragStartY);
+} else {
+dragging = false;
+}
+}
+private void detecterClicVaisseau(float mx, float my) {
+if (pos == null || state == null || !"FLEET".equals(state.activeView)) return;
+float areaH = Math.max(80f, pos.getHeight() - 46f);
+float cx = pos.getX() + (pos.getWidth() * 0.5f) + panX;
+float cy = pos.getY() + (areaH * 0.5f) + panY;
+float half = (currentCellSize * 0.48f) * fleetZoom;
+for (int i = 0; i < entries.size(); i++) {
+ShipNode n = (ShipNode) entries.get(i);
+float sx = cx + (n.relX * fleetZoom);
+float sy = cy + (n.relY * fleetZoom);
+if (mx >= sx - half && mx <= sx + half && my >= sy - half && my <= sy + half) {
+state.leftSourceMode = "FLEET";
+state.leftShipIndex = n.fleetIndex;
+state.leftShip = n.member;
+state.inspectSide = "LEFT";
 state.fleetStatusMessage = "Selection : " + n.label;
 if (ownerDialog != null) ownerDialog.rafraichirInterface();
 return;
