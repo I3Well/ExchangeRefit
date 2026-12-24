@@ -3,7 +3,7 @@ EXCHANGE REFIT - TACTICAL SHIPYARD & FLEET TERMINAL
 Version 1.5.0
 ===============================================================================
 Author: I3Well (Anjasnare)
-Game Version Compatibility: Starsector 0.98a-RC8
+Game Version Compatibility: Starsector 0.98.5a-RC10
 Dependencies: None (Optional: LunaLib)
 Supported Utilities & Mods: Version Checker, Advanced Gunnery Control (AGC),
   AI Tweaks, Progressive S-Mods, Exotica Technologies, Neural/Cyber Implants
